@@ -1,0 +1,117 @@
+// Fetches every upcoming Disney Lorcana Set Championship from Ravensburger Play Hub
+// and writes a compact snapshot for the site to read.
+//
+// Usage: node scripts/fetch-events.mjs [output path]   (default: events.json)
+//
+// Play Hub only allows browsers on its own site to call its API, so the public
+// site can't fetch it directly. This runs on a schedule in GitHub Actions instead:
+// a fixed ~30 requests per run, however many people visit the site.
+
+import { writeFile } from 'node:fs/promises';
+
+const API_BASE = 'https://api.cloudflare.ravensburgerplay.com/hydraproxy/api/v2';
+// Last known template ID for the "Drivable Set Championships" quick filter.
+const FILTER_ID_FALLBACK = 'b6f02bc3-b546-4672-94e3-d1e7d5d075a3';
+const PAGE_SIZE = 100;
+const MAX_PAGES = 200; // safety stop
+const DELAY_MS = 300; // pause between requests, to go easy on the API
+
+const output = process.argv[2] || 'events.json';
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function getJson(url) {
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (response.ok) return response.json();
+    if (attempt >= 3 || response.status < 500) {
+      throw new Error(`Play Hub returned ${response.status} ${response.statusText} for ${url}`);
+    }
+    await sleep(2000 * attempt);
+  }
+}
+
+async function getChampionshipTemplateId() {
+  try {
+    const filters = await getJson(API_BASE + '/events/quick-filters/?game_slug=disney-lorcana');
+    const filter = filters.find((item) => item.name === 'Drivable Set Championships');
+    const id = filter?.filter_config?.eventConfigurationTemplateIds?.[0];
+    if (id) return id;
+    console.warn('Quick filter not found; using the fallback template ID.');
+  } catch (error) {
+    console.warn('Could not read quick filters; using the fallback template ID.', error.message);
+  }
+  return FILTER_ID_FALLBACK;
+}
+
+function startOfTodayUtc() {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+}
+
+// Keeps only what the page shows. Returns null for events it can't place on a map.
+function normalizeEvent(raw) {
+  if (raw.event_is_online || raw.is_test_event || raw.is_template) return null;
+  const store = raw.store || {};
+  const coordinates = raw.coordinates?.coordinates || [];
+  const lat = Number(raw.latitude ?? store.latitude ?? coordinates[1]);
+  const lon = Number(raw.longitude ?? store.longitude ?? coordinates[0]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !raw.start_datetime) return null;
+
+  return {
+    id: raw.id,
+    title: raw.name || 'Set Championship',
+    venue: store.name || 'Event venue',
+    city: [store.city, store.state, store.country].filter(Boolean).join(', '),
+    date: raw.start_datetime,
+    timezone: raw.timezone || null,
+    costCents: Number(raw.cost_in_cents) || 0,
+    currency: raw.currency || 'USD',
+    registered: raw.registered_user_count ?? raw.starting_player_count ?? 0,
+    capacity: raw.capacity || null,
+    lat: Math.round(lat * 1e5) / 1e5,
+    lon: Math.round(lon * 1e5) / 1e5,
+  };
+}
+
+async function main() {
+  const templateId = await getChampionshipTemplateId();
+  const params = new URLSearchParams({
+    game_slug: 'disney-lorcana',
+    display_statuses: 'upcoming',
+    start_date_after: startOfTodayUtc(),
+    event_configuration_template_id: templateId,
+    page_size: String(PAGE_SIZE),
+  });
+
+  const raw = [];
+  let total = Infinity;
+  for (let page = 1; raw.length < total && page <= MAX_PAGES; page++) {
+    params.set('page', String(page));
+    const data = await getJson(API_BASE + '/events/?' + params);
+    const results = data.results || [];
+    total = Number(data.total ?? data.count ?? results.length);
+    raw.push(...results);
+    console.log(`Page ${page}: ${raw.length} / ${total}`);
+    if (results.length === 0) break;
+    await sleep(DELAY_MS);
+  }
+
+  const seen = new Set();
+  const events = raw
+    .map(normalizeEvent)
+    .filter((event) => event && !seen.has(event.id) && seen.add(event.id))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  // Refuse to publish an empty or badly short snapshot; the last good one stays live.
+  if (events.length === 0) throw new Error('Play Hub returned no events; not writing a snapshot.');
+  if (raw.length < total * 0.9) throw new Error(`Only got ${raw.length} of ${total} events; not writing a snapshot.`);
+
+  const snapshot = { generatedAt: new Date().toISOString(), source: 'Ravensburger Play Hub', count: events.length, events };
+  await writeFile(output, JSON.stringify(snapshot));
+  console.log(`Wrote ${events.length} events to ${output}`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

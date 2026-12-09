@@ -2,11 +2,13 @@
 // Configuration
 // ---------------------------------------------------------------------------
 
-const API_BASE = 'https://api.cloudflare.ravensburgerplay.com/hydraproxy/api/v2';
+// Snapshot of every upcoming Set Championship, written by scripts/fetch-events.mjs.
+// Play Hub blocks browsers on other sites from calling its API, so the page
+// reads this file instead; GitHub Actions refreshes it every few hours.
+const EVENTS_URL = 'events.json';
 const PLAY_HUB = 'https://tcg.ravensburgerplay.com';
-// Last known template ID for the "Drivable Set Championships" quick filter.
-const FILTER_ID_FALLBACK = 'b6f02bc3-b546-4672-94e3-d1e7d5d075a3';
-const PAGE_SIZE = 100; // events per API request
+// Events stay listed this long after they start, in case they're still running.
+const STARTED_GRACE_MS = 6 * 60 * 60 * 1000;
 const LIST_PAGE_SIZE = 10; // events per page in the list view
 const MIN_RADIUS = 10;
 const MAX_RADIUS = 500;
@@ -44,8 +46,6 @@ let events = [];
 let map;
 let eventLayer;
 let originMarker;
-let loadTimer;
-let requestSequence = 0;
 const eventMarkers = new Map();
 
 const $ = (selector) => document.querySelector(selector);
@@ -90,11 +90,6 @@ function formatFee(cents, currency) {
   );
 }
 
-function startOfTodayUtc() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
-}
-
 function zoomForRadius(radius) {
   if (radius <= 10) return 9;
   if (radius <= 25) return 8;
@@ -105,110 +100,42 @@ function zoomForRadius(radius) {
 }
 
 // ---------------------------------------------------------------------------
-// Play Hub data
+// Event data
 // ---------------------------------------------------------------------------
 
-// Looks up the template ID behind the public "Drivable Set Championships"
-// quick filter, falling back to the last known ID.
-async function getChampionshipTemplateId() {
-  try {
-    const response = await fetch(API_BASE + '/events/quick-filters/?game_slug=disney-lorcana');
-    if (response.ok) {
-      const filters = await response.json();
-      const filter = filters.find((item) => item.name === 'Drivable Set Championships');
-      const id = filter?.filter_config?.eventConfigurationTemplateIds?.[0];
-      if (id) return id;
-    }
-  } catch {
-    // Fall through to the fallback ID.
-  }
-  return FILTER_ID_FALLBACK;
-}
-
-async function fetchEventPage(templateId, page) {
-  const url = new URL(API_BASE + '/events/');
-  const params = {
-    game_slug: 'disney-lorcana',
-    latitude: state.origin.lat,
-    longitude: state.origin.lon,
-    num_miles: state.radius,
-    page: page,
-    page_size: PAGE_SIZE,
-    display_statuses: 'upcoming',
-    start_date_after: startOfTodayUtc(),
-    event_configuration_template_id: templateId,
-  };
-  Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Play Hub returned ' + response.status + ' ' + response.statusText);
-  return response.json();
-}
-
-// Maps a raw Play Hub event into the shape the page uses.
-// Returns null for events without coordinates or a start time.
-function normalizeEvent(raw) {
-  const store = raw.store || {};
-  const coordinates = raw.coordinates?.coordinates || [];
-  const lat = Number(raw.latitude ?? store.latitude ?? coordinates[1]);
-  const lon = Number(raw.longitude ?? store.longitude ?? coordinates[0]);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !raw.start_datetime) return null;
-
-  const city = [store.city, store.state, store.country].filter(Boolean).join(', ');
-  const registered = raw.registered_user_count ?? raw.starting_player_count ?? 0;
+// Adds the display fields the page needs to a snapshot event.
+function prepareEvent(event) {
+  const registered = event.registered ?? 0;
   return {
-    id: raw.id,
-    title: raw.name || 'Set Championship',
-    venue: store.name || 'Event venue',
-    address: raw.event_address_override || raw.full_address || store.full_address || '',
-    city: city,
-    date: raw.start_datetime,
-    timezone: raw.timezone,
-    fee: formatFee(raw.cost_in_cents, raw.currency),
-    spots: raw.capacity ? registered + ' / ' + raw.capacity + ' spots' : registered + ' registered',
-    lat: lat,
-    lon: lon,
-    playHub: PLAY_HUB + '/events/' + raw.id,
+    ...event,
+    fee: formatFee(event.costCents, event.currency),
+    spots: event.capacity ? registered + ' / ' + event.capacity + ' spots' : registered + ' registered',
+    playHub: PLAY_HUB + '/events/' + event.id,
   };
 }
 
-// Fetches every page of events for the current origin and radius.
-// A newer request makes older in-flight requests discard their results.
+// Loads the worldwide snapshot once; searching and radius changes then filter it locally.
 async function loadEvents() {
-  const sequence = ++requestSequence;
   state.loading = true;
   state.error = null;
   render();
   try {
-    const templateId = await getChampionshipTemplateId();
-    const firstPage = await fetchEventPage(templateId, 1);
-    const results = [...(firstPage.results || [])];
-    const total = Number(firstPage.total ?? firstPage.count ?? results.length);
-    const pages = Math.ceil(total / PAGE_SIZE);
-    for (let page = 2; page <= pages; page++) {
-      const next = await fetchEventPage(templateId, page);
-      results.push(...(next.results || []));
-      if (sequence !== requestSequence) return;
-    }
-    if (sequence !== requestSequence) return;
-
-    events = results
-      .filter((item) => !item.event_is_online && !item.is_test_event && !item.is_template)
-      .map(normalizeEvent)
-      .filter(Boolean);
-    state.lastUpdated = new Date();
+    // no-cache: check with the server, so a newer snapshot shows up promptly.
+    const response = await fetch(EVENTS_URL, { cache: 'no-cache' });
+    if (!response.ok) throw new Error('the event list returned ' + response.status);
+    const snapshot = await response.json();
+    const cutoff = Date.now() - STARTED_GRACE_MS;
+    events = (snapshot.events || [])
+      .filter((event) => new Date(event.date).getTime() >= cutoff)
+      .map(prepareEvent);
+    state.lastUpdated = snapshot.generatedAt ? new Date(snapshot.generatedAt) : null;
     state.loading = false;
     refresh();
   } catch (error) {
-    if (sequence !== requestSequence) return;
     state.loading = false;
-    state.error = error instanceof Error ? error.message : 'Unable to load Play Hub events.';
+    state.error = error instanceof Error ? error.message : 'Unable to load events.';
     refresh();
   }
-}
-
-function scheduleEventLoad() {
-  clearTimeout(loadTimer);
-  loadTimer = setTimeout(loadEvents, 450);
 }
 
 // Recomputes distances, applies the radius and saved filters and sort, then renders.
@@ -299,12 +226,16 @@ function renderRadius() {
 function renderStatus() {
   const note = $('#loading-note');
   if (state.loading) {
-    note.textContent = 'Loading live Set Championship listings from Ravensburger Play Hub…';
+    note.textContent = 'Loading Set Championship listings from Ravensburger Play Hub…';
   } else if (state.error) {
-    note.textContent = 'Live event data is unavailable: ' + state.error;
+    note.textContent = 'Event data is unavailable: ' + state.error;
   } else {
-    const updated = state.lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    note.textContent = 'Live Play Hub listings · Updated ' + updated + ' · Verify event details with the organizer.';
+    const updated = state.lastUpdated
+      ? ' · Updated ' +
+        state.lastUpdated.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+      : '';
+    note.textContent =
+      'Play Hub listings' + updated + ' · Refreshed every few hours, so spots may have changed. Verify details on Play Hub.';
   }
 }
 
@@ -546,7 +477,6 @@ function setRadius(value) {
   $('#distance-input').value = radius;
   $('#distance-number').value = radius;
   refresh();
-  scheduleEventLoad();
 }
 
 function showSearchError(message) {
@@ -571,10 +501,11 @@ $('#search-form').addEventListener('submit', async (event) => {
   try {
     state.origin = await geocode(query);
     state.page = 1;
-    events = [];
     state.selected = null;
     centerOnOrigin();
-    await loadEvents();
+    // Events are already loaded for everywhere; only retry if the first load failed.
+    if (state.error) await loadEvents();
+    else refresh();
   } catch (error) {
     showSearchError(error.message);
   } finally {
@@ -642,12 +573,7 @@ $('#expand-radius').addEventListener('click', () => {
     setSavedOnly(false);
     return;
   }
-  clearTimeout(loadTimer);
-  $('#distance-input').value = String(MAX_RADIUS);
-  state.radius = MAX_RADIUS;
-  state.page = 1;
-  refresh();
-  loadEvents();
+  setRadius(MAX_RADIUS);
 });
 
 // ---------------------------------------------------------------------------

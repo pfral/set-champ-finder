@@ -2,26 +2,40 @@
 
 A responsive event finder for Disney Lorcana Set Championships. The page includes address search, a 10–500 mile radius filter, distance/date sorting, saved events, list and map views, and an interactive Leaflet map using OpenStreetMap tiles.
 
+Live site: https://pfral.github.io/set-champ-finder/
+
 ## Run locally
 
-Serve the folder over HTTP, for example with VS Code Live Server, then open the local address it gives you. Opening index.html directly from disk (a `file://` address) does not work: the browser blocks the Play Hub request from that origin, and the page shows "Failed to fetch".
+1. Make an event snapshot (needs Node 18 or later, takes about 30 seconds):
 
-Event lookup, address geocoding, and map tiles require an internet connection.
+   ```
+   node scripts/fetch-events.mjs
+   ```
+
+   This writes `events.json` in the project folder. It is ignored by git; the deployed site builds its own.
+
+2. Serve the folder over HTTP, for example with VS Code Live Server, and open the local address it gives you. Opening `index.html` directly from disk (a `file://` address) does not work, because browsers block reading `events.json` from a page opened that way.
+
+Address geocoding and map tiles require an internet connection.
 
 ## Files
 
 - `index.html`: page structure
-- `app.js`: data loading, filtering, list, map, and controls
+- `app.js`: loading the snapshot, filtering, list, map, and controls
 - `styles.css`: all styles, including responsive and Leaflet map overrides
+- `scripts/fetch-events.mjs`: fetches every upcoming Set Championship from Play Hub into `events.json`
+- `.github/workflows/deploy.yml`: refreshes the snapshot and publishes to GitHub Pages
 - `art/intro-many-stops.svg`: the intro illustration; unused alternatives are in `art/alternates/`
 
-## Live Play Hub event data
+## Event data
 
-The page queries the publicly accessible Play Hub event endpoint using the community-mapped “Drivable Set Championships” quick filter. It requests upcoming events by the entered coordinates and radius, follows result pages, and maps the response fields into the event list.
+Play Hub's API only allows browsers on Ravensburger's own site to read it, so the page can't query it directly. Instead, a GitHub Action runs `scripts/fetch-events.mjs` every 3 hours (and on every push to `main`). The script fetches all upcoming Set Championships worldwide, a few dozen requests per run, and publishes them with the site as `events.json`. The page loads that file once and filters it by distance in the browser.
 
-This is an unofficial integration that uses undocumented Play Hub endpoints. It may need updates if the endpoint or filter changes, and is not affiliated with or endorsed by Ravensburger. The filter ID is resolved from the public quick-filter list at runtime, with a fallback to the last known ID.
+Listings can therefore be up to about 3 hours old; registration counts in particular may lag. To refresh immediately, run the "Deploy site" workflow from the repository's Actions tab. If a run can't fetch a complete snapshot, it fails without deploying, and the previous version stays live.
 
-Event records are normalized in app.js with an event ID, title, venue, address, city, start date/time, timezone, price, capacity/registration count, coordinates, and Play Hub detail link.
+The script uses the undocumented Play Hub events endpoint with the community-mapped "Drivable Set Championships" quick filter. The filter's template ID is looked up at run time, with a fallback to the last known ID. It may need updates if Play Hub changes. This project is not affiliated with or endorsed by Ravensburger.
+
+GitHub turns off scheduled workflows in public repositories after 60 days with no commits. If listings stop updating, re-enable the workflow from the Actions tab.
 
 ## Location and map services
 
