@@ -429,6 +429,56 @@ main {
   gap: 13px;
 }
 
+.saved-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #e0e1d8;
+  border-radius: 3px;
+  background: transparent;
+  padding: 6px 9px;
+  color: #69736d;
+  font: 600 10px var(--sans);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.saved-toggle:hover {
+  background: #eeeee6;
+}
+
+.saved-heart {
+  font-size: 13px;
+  line-height: 1;
+  color: #9da59b;
+}
+
+.saved-count {
+  min-width: 16px;
+  padding: 1px 4px;
+  border-radius: 8px;
+  background: #eaeae2;
+  color: #778078;
+  font-size: 9px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved-toggle.active {
+  border-color: #ecc3ae;
+  background: #fbefe7;
+  color: #b4532f;
+}
+
+.saved-toggle.active .saved-heart {
+  color: #db8058;
+}
+
+.saved-toggle.active .saved-count {
+  background: #db8058;
+  color: white;
+}
+
 .sort-wrap {
   position: relative;
 }

@@ -31,6 +31,7 @@ const state = {
   radius: 50,
   view: 'list',
   sort: 'date',
+  savedOnly: false, // show only events the user has hearted
   page: 1,
   selected: null,
   loading: true,
@@ -210,11 +211,12 @@ function scheduleEventLoad() {
   loadTimer = setTimeout(loadEvents, 450);
 }
 
-// Recomputes distances, applies the radius filter and sort, then renders.
+// Recomputes distances, applies the radius and saved filters and sort, then renders.
 function refresh() {
   state.filtered = events
     .map((event) => ({ ...event, distance: distanceMiles(state.origin, event) }))
     .filter((event) => event.distance <= state.radius)
+    .filter((event) => !state.savedOnly || savedEvents.has(event.id))
     .sort((a, b) => (state.sort === 'date' ? new Date(a.date) - new Date(b.date) : a.distance - b.distance));
   state.page = Math.min(state.page, Math.max(1, Math.ceil(state.filtered.length / LIST_PAGE_SIZE)));
   if (!state.filtered.some((event) => event.id === state.selected)) state.selected = null;
@@ -238,15 +240,23 @@ function render() {
   if (wasHidden && !layout.hidden && map) setTimeout(() => map.invalidateSize(), 0);
 
   empty.hidden = state.filtered.length !== 0 || state.loading;
-  empty.querySelector('h3').textContent = state.error
-    ? 'Could not load event data'
-    : 'No championships in this radius';
-  empty.querySelector('p').textContent = state.error
-    ? 'Please try again in a moment.'
-    : 'Try widening your travel distance or searching another location.';
+  let heading = 'No championships in this radius';
+  let message = 'Try widening your travel distance or searching another location.';
+  let action = 'Expand to ' + MAX_RADIUS + ' miles ';
+  if (state.error) {
+    heading = 'Could not load event data';
+    message = 'Please try again in a moment.';
+    action = 'Try again ';
+  } else if (state.savedOnly) {
+    heading = 'No saved events in this radius';
+    message = 'Tap ♡ on an event to save it. Saved events outside your travel radius are not shown.';
+    action = 'Show all events ';
+  }
+  empty.querySelector('h3').textContent = heading;
+  empty.querySelector('p').textContent = message;
   const emptyAction = $('#expand-radius');
-  emptyAction.hidden = !state.error && state.radius >= MAX_RADIUS;
-  emptyAction.firstChild.textContent = state.error ? 'Try again ' : 'Expand to ' + MAX_RADIUS + ' miles ';
+  emptyAction.hidden = !state.error && !state.savedOnly && state.radius >= MAX_RADIUS;
+  emptyAction.firstChild.textContent = action;
 
   renderList();
   updateMap();
@@ -254,12 +264,27 @@ function render() {
 
 function renderSummary() {
   const count = state.filtered.length;
+  const noun = (state.savedOnly ? 'saved ' : '') + (count === 1 ? 'event' : 'events');
   $('#results-count').innerHTML = state.loading
     ? 'Loading Set Championships…'
-    : '<strong>' + count + ' ' + (count === 1 ? 'event' : 'events') + '</strong> within ' +
+    : '<strong>' + count + ' ' + noun + '</strong> within ' +
       state.radius + ' miles of ' + escapeText(state.origin.label);
+  renderSavedToggle();
   const mapLocation = $('#map-location')?.lastElementChild;
   if (mapLocation) mapLocation.textContent = state.origin.label;
+}
+
+// The count is saved events within the current radius, since those are the ones the toggle can show.
+function renderSavedToggle() {
+  const toggle = $('#saved-toggle');
+  const inRadius = events.filter(
+    (event) => savedEvents.has(event.id) && distanceMiles(state.origin, event) <= state.radius
+  ).length;
+  toggle.setAttribute('aria-pressed', String(state.savedOnly));
+  toggle.classList.toggle('active', state.savedOnly);
+  toggle.querySelector('.saved-heart').textContent = state.savedOnly ? '♥' : '♡';
+  $('#saved-count').textContent = inRadius;
+  toggle.setAttribute('aria-label', 'Show only saved events (' + inRadius + ' in this radius)');
 }
 
 function renderRadius() {
@@ -337,6 +362,9 @@ function createEventCard(event) {
     if (saved) savedEvents.add(event.id);
     else savedEvents.delete(event.id);
     localStorage.setItem(SAVED_KEY, JSON.stringify([...savedEvents]));
+    // In saved-only view, an unsaved event drops out of the list.
+    if (state.savedOnly && !saved) refresh();
+    else renderSavedToggle();
   });
   return card;
 }
@@ -574,6 +602,14 @@ $('#distance-number').addEventListener('input', (event) => {
 });
 $('#distance-number').addEventListener('change', (event) => setRadius(event.target.value));
 
+function setSavedOnly(savedOnly) {
+  state.savedOnly = savedOnly;
+  state.page = 1;
+  refresh();
+}
+
+$('#saved-toggle').addEventListener('click', () => setSavedOnly(!state.savedOnly));
+
 $('#sort-select').addEventListener('change', (event) => {
   state.sort = event.target.value;
   state.page = 1;
@@ -596,10 +632,14 @@ $('#zoom-in').addEventListener('click', () => map?.zoomIn());
 $('#zoom-out').addEventListener('click', () => map?.zoomOut());
 $('#recenter').addEventListener('click', centerOnOrigin);
 
-// Retries after a load error; otherwise widens the search to the maximum radius.
+// Retries after a load error, leaves saved-only view, or widens the search to the maximum radius.
 $('#expand-radius').addEventListener('click', () => {
   if (state.error) {
     loadEvents();
+    return;
+  }
+  if (state.savedOnly) {
+    setSavedOnly(false);
     return;
   }
   clearTimeout(loadTimer);
