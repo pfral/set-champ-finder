@@ -10,7 +10,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="map-interaction.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   </head>
   <body>
@@ -69,7 +68,6 @@
             <div class="map-tools"><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button><span class="map-tool-divider"></span><button type="button" id="recenter" aria-label="Recenter map">◎</button></div>
             <div class="map-location" id="map-location"><span class="user-dot"></span><span>Boston, MA</span></div>
             <div id="map-canvas" class="map-canvas" role="application" aria-label="Interactive map. Use the mouse or touch to pan and zoom."></div>
-            <div class="map-card" id="map-card" hidden></div>
           </div>
         </div>
         <div id="empty-state" class="empty-state" hidden><span>⌖</span><h3>No championships in this radius</h3><p>Try widening your travel distance or searching another location.</p><button id="expand-radius" type="button">Expand to 500 miles <span>→</span></button></div>

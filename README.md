@@ -4,7 +4,15 @@ A responsive event finder for Disney Lorcana Set Championships. The page include
 
 ## Run locally
 
-Open index.html in a browser or use VS Code Live Server. Event lookup, address geocoding, and map tiles require an internet connection.
+Serve the folder over HTTP, for example with VS Code Live Server, then open the local address it gives you. Opening index.html directly from disk (a `file://` address) does not work: the browser blocks the Play Hub request from that origin, and the page shows "Failed to fetch".
+
+Event lookup, address geocoding, and map tiles require an internet connection.
+
+## Files
+
+- `index.html`: page structure
+- `app.js`: data loading, filtering, list, map, and controls
+- `styles.css`: all styles, including responsive and Leaflet map overrides
 
 ## Live Play Hub event data
 
