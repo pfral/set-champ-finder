@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f5f0" />
+    <meta name="description" content="Find Disney Lorcana Set Championships near you." />
+    <title>Set Champ Finder — Find your next championship</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="map-interaction.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Set Champ Finder home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span>set<span class="brand-light">champ</span><small>FINDER</small></span>
+      </a>
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="nav-active" href="#events">Find events</a>
+        <a href="https://tcg.ravensburgerplay.com/events" target="_blank" rel="noreferrer">Play Hub <span class="external">↗</span></a>
+      </nav>
+      <a class="about-link" href="#about">About this finder <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main id="top">
+      <section class="intro">
+        <div class="intro-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT CHAPTER STARTS HERE</div>
+          <h1>Find your<br /><em>Set Championship.</em></h1>
+          <p>One place for every local challenge. Find an event, make the trip, and bring your best deck.</p>
+        </div>
+        <div class="intro-art">
+          <img class="hyperia-logo" src="https://i0.wp.com/disneylorcana.com/wp-content/uploads/2026/10/whtzuxaqg5_en.webp?fit=648%2C300&amp;ssl=1" alt="Hyperia City, Disney Lorcana set logo" />
+        </div>
+      </section>
+
+      <section class="search-panel" aria-label="Event search">
+        <form id="search-form" class="location-form">
+          <label for="address-input">I’M STARTING FROM</label>
+          <div class="location-input-wrap"><span class="pin-icon" aria-hidden="true">⌖</span><input id="address-input" autocomplete="street-address" value="Boston, MA" placeholder="City, state or ZIP code" /><button class="clear-address" id="clear-address" type="button" aria-label="Clear location">×</button></div>
+          <button class="search-button" type="submit"><span>Find events</span><span aria-hidden="true">→</span></button>
+        </form>
+        <div class="distance-control">
+          <div class="distance-head"><label for="distance-number">TRAVEL RADIUS</label><span class="distance-value"><input id="distance-number" type="number" min="10" max="500" step="1" value="50" aria-label="Travel radius in miles" /> <span>miles</span></span></div>
+          <input id="distance-input" type="range" min="10" max="500" step="1" value="50" aria-label="Maximum travel distance in miles" />
+          <div class="range-labels"><span>10 mi</span><span>250 mi</span><span>500 mi</span></div>
+        </div>
+      </section>
+
+      <section class="results" id="events">
+        <div class="results-heading">
+          <div><div class="eyebrow results-eyebrow"><span class="live-dot"></span> THE EVENT BOARD</div><h2>Championships near you<span class="heading-period">.</span></h2></div>
+          <div class="view-and-sort">
+            <label class="sort-wrap"><span class="sr-only">Sort events</span><select id="sort-select"><option value="distance">Nearest first</option><option value="date" selected>Soonest date</option></select><span class="select-chevron">⌄</span></label>
+            <div class="view-switch" role="group" aria-label="Choose view"><button type="button" class="view-button active" data-view="list" aria-pressed="true"><span aria-hidden="true">☷</span> List</button><button type="button" class="view-button" data-view="map" aria-pressed="false"><span aria-hidden="true">⌖</span> Map</button></div>
+          </div>
+        </div>
+
+        <div class="results-meta"><p id="results-count" aria-live="polite">Finding events…</p><div class="legend"><span class="legend-dot"></span> SET CHAMPIONSHIP</div></div>
+        <div id="loading-note" class="source-note"><span class="note-icon">i</span><span>Loading live Set Championship listings from Ravensburger Play Hub…</span></div>
+
+        <div class="results-layout" id="results-layout">
+          <div class="event-list" id="event-list" aria-live="polite"></div>
+          <div class="map-panel" id="map-panel" aria-label="Map of nearby Set Championship events">
+            <div class="map-tools"><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button><span class="map-tool-divider"></span><button type="button" id="recenter" aria-label="Recenter map">◎</button></div>
+            <div class="map-location" id="map-location"><span class="user-dot"></span><span>Boston, MA</span></div>
+            <div id="map-canvas" class="map-canvas" role="application" aria-label="Interactive map. Use the mouse or touch to pan and zoom."></div>
+            <div class="map-card" id="map-card" hidden></div>
+          </div>
+        </div>
+        <div id="empty-state" class="empty-state" hidden><span>⌖</span><h3>No championships in this radius</h3><p>Try widening your travel distance or searching another location.</p><button id="expand-radius" type="button">Expand to 500 miles <span>→</span></button></div>
+      </section>
+      <footer id="about"><div class="footer-brand">set<span>champ</span> finder</div><p>An independent community project to make it easier to find your next Set Championship.</p><a href="https://tcg.ravensburgerplay.com/events" target="_blank" rel="noreferrer">Visit Ravensburger Play Hub ↗</a><small>Not affiliated with or endorsed by Ravensburger. Always verify event details with the organizer.</small></footer>
+    </main>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="app.js"></script>
+  </body>
+</html>

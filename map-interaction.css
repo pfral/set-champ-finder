@@ -1,0 +1,17 @@
+#map-canvas{position:absolute;inset:0;z-index:0}
+.map-unavailable{padding:24px;color:#667068;font-size:12px}
+.leaflet-container{font-family:var(--sans);background:#eef0e7}
+.leaflet-control-attribution{font-size:8px!important;background:rgba(255,254,250,.84)!important}
+.leaflet-control-attribution a{color:var(--green)!important}
+.custom-event-marker{background:none;border:0}
+.custom-event-marker span{display:grid;place-items:center;width:27px;height:27px;border:2px solid #fffefa;border-radius:50% 50% 50% 0;background:#d77d55;color:white;box-shadow:0 2px 6px #1c252344;font:700 10px var(--sans);transform:rotate(-45deg);transition:transform .15s,background .15s}
+.custom-event-marker span b{font-weight:700;transform:rotate(45deg)}
+.custom-event-marker.selected span{background:#365b4a;transform:rotate(-45deg) scale(1.13)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fffefa;color:var(--ink)}
+.leaflet-popup-content{font:11px/1.5 var(--sans);margin:10px 13px}
+.leaflet-popup-content strong{font:700 12px var(--display)}
+.leaflet-popup-content a{display:block;color:var(--green);font-weight:700;text-decoration:none;margin-top:5px}
+
+.list-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 2px;color:#758078;font:500 10px var(--sans)}.pagination-actions{display:flex;align-items:center;gap:8px}.pagination-button{border:1px solid #dfe2d9;border-radius:3px;background:var(--card);color:var(--green);padding:7px 10px;font:600 10px var(--sans);cursor:pointer}.pagination-button:hover:not(:disabled){background:#edf1e9}.pagination-button:disabled{color:#a7aea6;cursor:not-allowed;opacity:.7}.pagination-page{min-width:35px;text-align:center;color:#758078;font-variant-numeric:tabular-nums}@media(max-width:420px){.list-pagination{font-size:9px}.pagination-actions{gap:5px}.pagination-button{padding:7px 8px}}
+.intro-art{pointer-events:none}.hyperia-logo{position:absolute;right:0;top:50%;width:min(380px,100%);max-height:210px;height:auto;object-fit:contain;transform:translateY(-50%)}@media(max-width:850px){.intro-art{right:-20px;width:330px;opacity:.9}}@media(max-width:620px){.intro-art{right:-145px;top:28px;width:260px;height:180px;opacity:.28}.hyperia-logo{width:250px;max-height:125px}}
+.distance-control .distance-value input{appearance:auto;width:70px;height:28px;margin:0;padding:2px 3px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--green);font:700 17px var(--display);text-align:right;font-variant-numeric:tabular-nums;cursor:text;vertical-align:middle}.distance-control .distance-value input:focus-visible{border-color:#b4c6b7;background:var(--card);outline:2px solid #dfe9df}.distance-control .distance-value input::-webkit-inner-spin-button{cursor:pointer}
