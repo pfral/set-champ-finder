@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="240" viewBox="0 0 410 240">
+<g fill="none" stroke="#dde2d4" stroke-width="1">
+<path d="M40 60 C90 20 170 30 200 70 C230 110 160 140 110 130 C60 120 10 100 40 60Z"></path>
+<path d="M70 70 C100 48 150 52 170 78 C185 100 145 116 115 110 C85 104 50 92 70 70Z"></path>
+<path d="M240 150 C280 120 370 130 385 170 C398 205 330 225 290 215 C250 205 210 180 240 150Z"></path>
+<path d="M270 160 C295 145 350 150 360 172 C368 192 325 202 300 196 C275 190 252 176 270 160Z"></path>
+<path d="M300 172 C312 166 334 168 338 178 C341 187 322 190 312 187 C302 184 292 178 300 172Z"></path>
+</g>
+<path d="M18 214 C80 200 120 230 190 206 S300 190 392 214" fill="none" stroke="#e3e5dc" stroke-width="6" stroke-linecap="round"></path>
+<path d="M62 186 C112 200 128 138 184 146 S268 134 318 82" fill="none" stroke="#365b4a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 8"></path>
+<circle cx="62" cy="186" r="15" fill="#6386bc" opacity="0.16"></circle>
+<circle cx="62" cy="186" r="6.5" fill="#6386bc" stroke="#fffefa" stroke-width="3"></circle>
+<text x="62" y="219" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-weight="700" font-size="9" letter-spacing="1.6" fill="#5f6a63">START</text>
+<g fill="#b6c8b7">
+<rect x="181" y="143" width="7" height="7" transform="rotate(45 184.5 146.5)"></rect>
+</g>
+<text x="184" y="168" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-weight="600" font-size="9" fill="#5f6a63">38 mi</text>
+<g transform="translate(320 80)">
+<ellipse cx="0" cy="2" rx="11" ry="3.5" fill="#1c2523" opacity="0.12"></ellipse>
+<path d="M0 0 L-13 -17 A16 16 0 1 1 13 -17 Z" fill="#d77d55" stroke="#fffefa" stroke-width="2.5" stroke-linejoin="round"></path>
+<circle cx="0" cy="-26" r="5.5" fill="#fffefa"></circle>
+</g>
+<text x="320" y="104" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-weight="700" font-size="9" letter-spacing="1.6" fill="#b4532f">SET CHAMP</text>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#e77b52" transform="translate(358 30) scale(0.9)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#365b4a" transform="translate(282 40) scale(0.55)"></path>
+</svg>

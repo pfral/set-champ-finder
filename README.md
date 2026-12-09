@@ -13,6 +13,7 @@ Event lookup, address geocoding, and map tiles require an internet connection.
 - `index.html`: page structure
 - `app.js`: data loading, filtering, list, map, and controls
 - `styles.css`: all styles, including responsive and Leaflet map overrides
+- `art/intro-many-stops.svg`: the intro illustration; unused alternatives are in `art/alternates/`
 
 ## Live Play Hub event data
 

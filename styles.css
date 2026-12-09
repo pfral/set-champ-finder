@@ -996,6 +996,11 @@ footer {
   .map-panel {
     height: 500px;
   }
+
+  /* Match main's smaller side padding so the footer stays full-bleed without overflowing. */
+  footer {
+    margin: 65px -24px 0;
+  }
 }
 
 /* ==========================================================================
@@ -1304,43 +1309,35 @@ footer {
   }
 }
 
-/* Set logo in the intro */
+/* Intro illustration. Alternatives are kept in art/alternates/. */
 
 .intro-art {
   pointer-events: none;
 }
 
-.hyperia-logo {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: min(380px, 100%);
-  max-height: 210px;
-  height: auto;
+.intro-illustration {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  transform: translateY(-50%);
 }
 
 @media (max-width: 850px) {
   .intro-art {
-    right: -20px;
+    right: 0;
     width: 330px;
     opacity: 0.9;
   }
 }
 
+/* On phones the illustration sits faintly behind the heading. */
 @media (max-width: 620px) {
   .intro-art {
-    right: -145px;
+    right: -110px;
     top: 28px;
-    width: 260px;
+    width: 300px;
     height: 180px;
     opacity: 0.28;
-  }
-
-  .hyperia-logo {
-    width: 250px;
-    max-height: 125px;
   }
 }
 

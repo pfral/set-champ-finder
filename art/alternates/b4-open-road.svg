@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="240" viewBox="0 0 410 240">
+<defs><clipPath id="sky-b4"><rect x="0" y="0" width="410" height="140"></rect></clipPath></defs>
+<g clip-path="url(#sky-b4)">
+<circle cx="205" cy="140" r="62" fill="#f4dfc9"></circle>
+<circle cx="205" cy="140" r="62" fill="none" stroke="#e7c7a8" stroke-width="1"></circle>
+</g>
+<path d="M22 140 C70 112 120 116 168 140Z" fill="#e7eee5"></path>
+<path d="M246 140 C290 106 352 108 392 140Z" fill="#dfe8dc"></path>
+<path d="M300 140 C326 124 356 126 372 140Z" fill="#d3e0d0"></path>
+<line x1="20" y1="140" x2="392" y2="140" stroke="#d5d9cd" stroke-width="1"></line>
+<polygon points="104,240 306,240 209,140 201,140" fill="#e3e5dc"></polygon>
+<line x1="104" y1="240" x2="201" y2="140" stroke="#d0d3c8" stroke-width="1"></line>
+<line x1="306" y1="240" x2="209" y2="140" stroke="#d0d3c8" stroke-width="1"></line>
+<g stroke="#fffefa" stroke-linecap="round">
+<line x1="205" y1="234" x2="205" y2="214" stroke-width="4"></line>
+<line x1="205" y1="200" x2="205" y2="187" stroke-width="3.2"></line>
+<line x1="205" y1="176" x2="205" y2="168" stroke-width="2.5"></line>
+<line x1="205" y1="160" x2="205" y2="155" stroke-width="1.8"></line>
+<line x1="205" y1="150" x2="205" y2="147" stroke-width="1.2"></line>
+</g>
+<g stroke="#b6c8b7" stroke-linecap="round">
+<line x1="102" y1="222" x2="102" y2="204" stroke-width="2.5"></line>
+<line x1="138" y1="186" x2="138" y2="174" stroke-width="2"></line>
+<line x1="162" y1="162" x2="162" y2="155" stroke-width="1.6"></line>
+<line x1="308" y1="222" x2="308" y2="204" stroke-width="2.5"></line>
+<line x1="272" y1="186" x2="272" y2="174" stroke-width="2"></line>
+<line x1="248" y1="162" x2="248" y2="155" stroke-width="1.6"></line>
+</g>
+<g transform="translate(205 141) scale(0.95)">
+<ellipse cx="0" cy="1" rx="10" ry="3" fill="#1c2523" opacity="0.14"></ellipse>
+<path d="M0 0 L-13 -17 A16 16 0 1 1 13 -17 Z" fill="#d77d55" stroke="#fffefa" stroke-width="2.5" stroke-linejoin="round"></path>
+<circle cx="0" cy="-26" r="5.5" fill="#fffefa"></circle>
+</g>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#365b4a" transform="translate(318 46) scale(1)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#e77b52" transform="translate(96 64) scale(0.8)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#b6c8b7" transform="translate(360 90) scale(0.55)"></path>
+</svg>

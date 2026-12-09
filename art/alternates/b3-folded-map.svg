@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="240" viewBox="0 0 410 240">
+<ellipse cx="205" cy="222" rx="150" ry="9" fill="#1c2523" opacity="0.07"></ellipse>
+<polygon points="60,58 150,42 150,202 60,218" fill="#fffefa" stroke="#e0ded3" stroke-width="1"></polygon>
+<polygon points="150,42 240,58 240,218 150,202" fill="#eef0e7" stroke="#e0ded3" stroke-width="1"></polygon>
+<polygon points="240,58 330,42 330,202 240,218" fill="#fffefa" stroke="#e0ded3" stroke-width="1"></polygon>
+<path d="M68 70 C92 64 112 76 106 96 C100 114 74 112 68 98Z" fill="#dce7e7"></path>
+<g fill="none" stroke="#dde2d4" stroke-width="1">
+<path d="M164 70 C190 62 226 72 228 96 C230 118 196 124 176 116 C156 108 146 80 164 70Z"></path>
+<path d="M176 82 C192 78 214 84 214 98 C214 110 194 112 184 108 C172 104 166 88 176 82Z"></path>
+<path d="M254 150 C276 140 316 146 320 168 C323 186 290 194 270 188 C252 182 240 160 254 150Z"></path>
+</g>
+<path d="M60 150 L150 136 L240 152 L330 136" fill="none" stroke="#f0d6b9" stroke-width="4"></path>
+<path d="M84 186 C112 180 126 150 156 152 S214 172 244 136 S290 96 300 90" fill="none" stroke="#365b4a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7"></path>
+<circle cx="84" cy="186" r="12" fill="#6386bc" opacity="0.18"></circle>
+<circle cx="84" cy="186" r="5.5" fill="#6386bc" stroke="#fffefa" stroke-width="2.5"></circle>
+<g transform="translate(300 92)">
+<path d="M0 0 L-13 -17 A16 16 0 1 1 13 -17 Z" fill="#d77d55" stroke="#fffefa" stroke-width="2.5" stroke-linejoin="round"></path>
+<circle cx="0" cy="-26" r="5.5" fill="#fffefa"></circle>
+</g>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#e77b52" transform="translate(362 36) scale(0.9)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#365b4a" transform="translate(372 176) scale(0.6)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#b6c8b7" transform="translate(32 112) scale(0.6)"></path>
+</svg>

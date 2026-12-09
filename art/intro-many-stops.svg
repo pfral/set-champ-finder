@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="240" viewBox="0 0 410 240">
+<g fill="none" stroke="#dde2d4" stroke-width="1">
+<path d="M150 40 C200 10 290 20 300 60 C310 95 240 110 195 100 C150 90 110 65 150 40Z"></path>
+<path d="M180 52 C210 36 262 42 268 64 C273 82 232 90 205 84 C178 78 158 66 180 52Z"></path>
+<path d="M20 120 C50 100 100 110 104 140 C108 168 60 176 36 166 C12 156 -5 136 20 120Z"></path>
+</g>
+<path d="M30 208 C80 212 84 160 132 158 S196 196 240 168 S290 104 352 84" fill="none" stroke="#365b4a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 8"></path>
+<g transform="translate(118 92) scale(0.72)">
+<path d="M0 0 L-13 -17 A16 16 0 1 1 13 -17 Z" fill="#e2a076" stroke="#fffefa" stroke-width="3" stroke-linejoin="round"></path>
+<text x="0" y="-21" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-weight="700" font-size="13" fill="#fffefa">3</text>
+</g>
+<g transform="translate(228 222) scale(0.72)">
+<path d="M0 0 L-13 -17 A16 16 0 1 1 13 -17 Z" fill="#e2a076" stroke="#fffefa" stroke-width="3" stroke-linejoin="round"></path>
+<text x="0" y="-21" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-weight="700" font-size="13" fill="#fffefa">2</text>
+</g>
+<g transform="translate(300 182) scale(0.72)">
+<path d="M0 0 L-13 -17 A16 16 0 1 1 13 -17 Z" fill="#e2a076" stroke="#fffefa" stroke-width="3" stroke-linejoin="round"></path>
+<text x="0" y="-21" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-weight="700" font-size="13" fill="#fffefa">4</text>
+</g>
+<circle cx="30" cy="208" r="15" fill="#6386bc" opacity="0.16"></circle>
+<circle cx="30" cy="208" r="6.5" fill="#6386bc" stroke="#fffefa" stroke-width="3"></circle>
+<g transform="translate(354 86)">
+<ellipse cx="0" cy="2" rx="12" ry="3.5" fill="#1c2523" opacity="0.12"></ellipse>
+<path d="M0 0 L-15 -20 A19 19 0 1 1 15 -20 Z" fill="#365b4a" stroke="#fffefa" stroke-width="2.5" stroke-linejoin="round"></path>
+<text x="0" y="-25" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-weight="700" font-size="14" fill="#fffefa">1</text>
+</g>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#e77b52" transform="translate(384 34) scale(0.85)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#365b4a" transform="translate(56 54) scale(0.55)"></path>
+</svg>

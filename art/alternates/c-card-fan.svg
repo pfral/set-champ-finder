@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="240" viewBox="0 0 410 240">
+<circle cx="214" cy="120" r="104" fill="#f4dfc9" opacity="0.55"></circle>
+<g transform="rotate(-24 205 250)">
+<rect x="162" y="62" width="88" height="128" rx="8" fill="#1c2523" opacity="0.06" transform="translate(3 4)"></rect>
+<rect x="162" y="62" width="88" height="128" rx="8" fill="#b6c8b7"></rect>
+<rect x="170" y="70" width="72" height="112" rx="5" fill="none" stroke="#fffefa" stroke-width="1.5" opacity="0.8"></rect>
+</g>
+<g transform="rotate(-8 205 250)">
+<rect x="162" y="62" width="88" height="128" rx="8" fill="#1c2523" opacity="0.06" transform="translate(3 4)"></rect>
+<rect x="162" y="62" width="88" height="128" rx="8" fill="#e2a076"></rect>
+<rect x="170" y="70" width="72" height="112" rx="5" fill="none" stroke="#fffefa" stroke-width="1.5" opacity="0.8"></rect>
+</g>
+<g transform="rotate(9 205 250)">
+<rect x="162" y="62" width="88" height="128" rx="8" fill="#1c2523" opacity="0.08" transform="translate(3 4)"></rect>
+<rect x="162" y="62" width="88" height="128" rx="8" fill="#fffefa" stroke="#e0ded3" stroke-width="1"></rect>
+<rect x="170" y="70" width="72" height="112" rx="5" fill="none" stroke="#365b4a" stroke-width="1" opacity="0.35"></rect>
+<g transform="translate(206 120) rotate(45)">
+<rect x="-17" y="-17" width="34" height="34" fill="none" stroke="#365b4a" stroke-width="2"></rect>
+<rect x="-13" y="-13" width="12" height="12" fill="#365b4a"></rect>
+<rect x="1" y="-13" width="12" height="12" fill="#b6c8b7"></rect>
+<rect x="-13" y="1" width="12" height="12" fill="#e2a076"></rect>
+<rect x="1" y="1" width="12" height="12" fill="#365b4a"></rect>
+</g>
+<rect x="186" y="160" width="40" height="2" rx="1" fill="#365b4a" opacity="0.35"></rect>
+<rect x="194" y="167" width="24" height="2" rx="1" fill="#365b4a" opacity="0.25"></rect>
+</g>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#365b4a" transform="translate(326 44) scale(1.1)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#e77b52" transform="translate(96 82) scale(0.8)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#b6c8b7" transform="translate(350 178) scale(0.6)"></path>
+<circle cx="120" cy="196" r="3.5" fill="#e77b52"></circle>
+</svg>

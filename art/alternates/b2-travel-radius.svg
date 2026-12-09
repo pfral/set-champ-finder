@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="240" viewBox="0 0 410 240">
+<circle cx="180" cy="122" r="116" fill="#edf1e9"></circle>
+<circle cx="180" cy="122" r="116" fill="none" stroke="#c4d3c3" stroke-width="1" stroke-dasharray="3 5"></circle>
+<circle cx="180" cy="122" r="78" fill="none" stroke="#c4d3c3" stroke-width="1" stroke-dasharray="3 5"></circle>
+<circle cx="180" cy="122" r="40" fill="none" stroke="#c4d3c3" stroke-width="1" stroke-dasharray="3 5"></circle>
+<g font-family="'DM Sans', Arial, sans-serif" font-weight="700" font-size="8.5" letter-spacing="1.2" fill="#5f6a63">
+<text x="300" y="125">250 MI</text>
+<text x="262" y="125">50</text>
+<text x="224" y="125">10</text>
+</g>
+<path d="M180 122 C200 104 228 106 240 90 S256 66 262 60" fill="none" stroke="#365b4a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7"></path>
+<g fill="#e2a076" stroke="#fffefa" stroke-width="2" stroke-linejoin="round">
+<path d="M0 0 L-9 -12 A11 11 0 1 1 9 -12 Z" transform="translate(130 88)"></path>
+<path d="M0 0 L-9 -12 A11 11 0 1 1 9 -12 Z" transform="translate(212 186)"></path>
+<path d="M0 0 L-9 -12 A11 11 0 1 1 9 -12 Z" transform="translate(110 186)"></path>
+<path d="M0 0 L-9 -12 A11 11 0 1 1 9 -12 Z" transform="translate(268 182)"></path>
+</g>
+<circle cx="180" cy="122" r="15" fill="#6386bc" opacity="0.18"></circle>
+<circle cx="180" cy="122" r="6.5" fill="#6386bc" stroke="#fffefa" stroke-width="3"></circle>
+<g transform="translate(262 62)">
+<ellipse cx="0" cy="2" rx="11" ry="3.5" fill="#1c2523" opacity="0.12"></ellipse>
+<path d="M0 0 L-13 -17 A16 16 0 1 1 13 -17 Z" fill="#d77d55" stroke="#fffefa" stroke-width="2.5" stroke-linejoin="round"></path>
+<circle cx="0" cy="-26" r="5.5" fill="#fffefa"></circle>
+</g>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#e77b52" transform="translate(360 40) scale(0.9)"></path>
+<path d="M0,-10 C1,-2 2,-1 10,0 C2,1 1,2 0,10 C-1,2 -2,1 -10,0 C-2,-1 -1,-2 0,-10Z" fill="#365b4a" transform="translate(42 40) scale(0.55)"></path>
+</svg>
