@@ -42,6 +42,7 @@
           <label for="address-input">I’M STARTING FROM</label>
           <div class="location-input-wrap"><span class="pin-icon" aria-hidden="true">⌖</span><input id="address-input" autocomplete="street-address" value="Boston, MA" placeholder="City, state or ZIP code" /><button class="clear-address" id="clear-address" type="button" aria-label="Clear location">×</button></div>
           <button class="search-button" type="submit"><span>Find events</span><span aria-hidden="true">→</span></button>
+          <p id="search-error" class="search-error" role="alert" hidden></p>
         </form>
         <div class="distance-control">
           <div class="distance-head"><label for="distance-number">TRAVEL RADIUS</label><span class="distance-value"><input id="distance-number" type="number" min="10" max="500" step="1" value="50" aria-label="Travel radius in miles" /> <span>miles</span></span></div>
@@ -70,7 +71,7 @@
             <div id="map-canvas" class="map-canvas" role="application" aria-label="Interactive map. Use the mouse or touch to pan and zoom."></div>
           </div>
         </div>
-        <div id="empty-state" class="empty-state" hidden><span>⌖</span><h3>No championships in this radius</h3><p>Try widening your travel distance or searching another location.</p><button id="expand-radius" type="button">Expand to 500 miles <span>→</span></button></div>
+        <div id="empty-state" class="empty-state" hidden><span>⌖</span><h3>No championships in this radius</h3><p>Try widening your travel distance or searching another location.</p><button id="expand-radius" type="button">Expand to 500 miles <span aria-hidden="true">→</span></button></div>
       </section>
       <footer id="about"><div class="footer-brand">set<span>champ</span> finder</div><p>An independent community project to make it easier to find your next Set Championship.</p><a href="https://tcg.ravensburgerplay.com/events" target="_blank" rel="noreferrer">Visit Ravensburger Play Hub ↗</a><small>Not affiliated with or endorsed by Ravensburger. Always verify event details with the organizer.</small></footer>
     </main>

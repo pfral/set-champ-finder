@@ -40,6 +40,11 @@ p {
   margin-top: 0;
 }
 
+/* Make the hidden attribute win over display rules like grid or flex. */
+[hidden] {
+  display: none !important;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -313,6 +318,18 @@ main {
   font-size: 17px;
 }
 
+.search-error {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  color: #b4532f;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.location-input-wrap:has(input[aria-invalid='true']) {
+  border-color: #e3a487;
+}
+
 .distance-control {
   padding-top: 2px;
 }
@@ -573,13 +590,23 @@ main {
   transform: translateY(-1px);
 }
 
-.event-card::after {
-  content: '↗';
+/* Opens the event on Play Hub. Padding enlarges the tap target. */
+.card-link {
   position: absolute;
-  right: 16px;
-  top: 15px;
+  right: 8px;
+  top: 7px;
+  padding: 8px;
+  line-height: 1;
   color: #a7afa6;
   font-size: 11px;
+  text-decoration: none;
+  border-radius: 3px;
+}
+
+.card-link:hover,
+.card-link:focus-visible {
+  color: var(--green);
+  background: #edf1e9;
 }
 
 .date-tile {
@@ -1048,9 +1075,9 @@ footer {
     font-size: 8px;
   }
 
-  .event-card::after {
-    right: 12px;
-    top: 11px;
+  .card-link {
+    right: 4px;
+    top: 3px;
   }
 
   .card-actions {

@@ -232,7 +232,11 @@ function render() {
 
   const layout = $('#results-layout');
   const empty = $('#empty-state');
+  const wasHidden = layout.hidden;
   layout.hidden = state.filtered.length === 0;
+  // Leaflet measures its container; re-measure after it becomes visible again.
+  if (wasHidden && !layout.hidden && map) setTimeout(() => map.invalidateSize(), 0);
+
   empty.hidden = state.filtered.length !== 0 || state.loading;
   empty.querySelector('h3').textContent = state.error
     ? 'Could not load event data'
@@ -240,6 +244,9 @@ function render() {
   empty.querySelector('p').textContent = state.error
     ? 'Please try again in a moment.'
     : 'Try widening your travel distance or searching another location.';
+  const emptyAction = $('#expand-radius');
+  emptyAction.hidden = !state.error && state.radius >= MAX_RADIUS;
+  emptyAction.firstChild.textContent = state.error ? 'Try again ' : 'Expand to ' + MAX_RADIUS + ' miles ';
 
   renderList();
   updateMap();
@@ -304,12 +311,17 @@ function createEventCard(event) {
         '<span class="event-distance">' + Math.round(event.distance) + ' mi</span>' +
       '</div>' +
     '</div>' +
+    '<a class="card-link" href="' + event.playHub + '" target="_blank" rel="noreferrer" aria-label="View ' + escapeText(event.title) + ' on Play Hub (opens in a new tab)">↗</a>' +
     '<div class="card-actions">' +
       '<button class="save-button" type="button" aria-label="Save ' + escapeText(event.title) + '" aria-pressed="false">♡</button>' +
     '</div>';
 
   const save = card.querySelector('.save-button');
   setSavedButton(save, savedEvents.has(event.id));
+
+  // Open the link without also selecting the card.
+  card.querySelector('.card-link').addEventListener('click', (clickEvent) => clickEvent.stopPropagation());
+  card.querySelector('.card-link').addEventListener('keydown', (keyEvent) => keyEvent.stopPropagation());
 
   card.addEventListener('click', () => selectEvent(event.id));
   card.addEventListener('keydown', (keyEvent) => {
@@ -509,10 +521,22 @@ function setRadius(value) {
   scheduleEventLoad();
 }
 
+function showSearchError(message) {
+  const error = $('#search-error');
+  error.textContent = message;
+  error.hidden = !message;
+  addressInput.setAttribute('aria-invalid', String(Boolean(message)));
+}
+
 $('#search-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const query = addressInput.value.trim();
-  if (!query) return;
+  if (!query) {
+    showSearchError('Enter a city, state, or ZIP code.');
+    addressInput.focus();
+    return;
+  }
+  showSearchError('');
   const button = $('.search-button');
   button.disabled = true;
   button.querySelector('span').textContent = 'Searching…';
@@ -524,15 +548,18 @@ $('#search-form').addEventListener('submit', async (event) => {
     centerOnOrigin();
     await loadEvents();
   } catch (error) {
-    alert(error.message);
+    showSearchError(error.message);
   } finally {
     button.disabled = false;
     button.querySelector('span').textContent = 'Find events';
   }
 });
 
+addressInput.addEventListener('input', () => showSearchError(''));
+
 $('#clear-address').addEventListener('click', () => {
   addressInput.value = '';
+  showSearchError('');
   addressInput.focus();
 });
 
@@ -569,7 +596,13 @@ $('#zoom-in').addEventListener('click', () => map?.zoomIn());
 $('#zoom-out').addEventListener('click', () => map?.zoomOut());
 $('#recenter').addEventListener('click', centerOnOrigin);
 
+// Retries after a load error; otherwise widens the search to the maximum radius.
 $('#expand-radius').addEventListener('click', () => {
+  if (state.error) {
+    loadEvents();
+    return;
+  }
+  clearTimeout(loadTimer);
   $('#distance-input').value = String(MAX_RADIUS);
   state.radius = MAX_RADIUS;
   state.page = 1;
