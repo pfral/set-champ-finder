@@ -4,6 +4,8 @@ Planned improvements to Set Champ Finder, most important first within each secti
 
 ## Up next
 
+- [ ] **High priority, waiting on Play Hub: list LQ Set Championships too.** Once Ravensburger Play Hub (RPH) settles how Local Qualifier (LQ) Set Championships appear there, show them alongside regular Set Championships, clearly labelled, with a way to show one type, the other, or both (in the list, on the map and in shareable links).
+  - To check when RPH is ready: whether LQs come through the same "Drivable Set Championships" quick filter that `scripts/fetch-events.mjs` uses, or need a separate filter or event type; and which field tells the two apart.
 - [ ] **Date filter.** Narrow the list to "This weekend", "Next 7 days", "Next 30 days" or "Next 3 months" (default: any date). Kept in shareable links; the empty state offers "Show any date".
   - To decide: a dropdown next to the sort menu, or a row of buttons? Does "this weekend" include Friday?
 - [ ] **"Spots open only" filter and spots-left badges.** Show "4 spots left" or "Full" on each card, and a filter to hide full events. Uses the registration and capacity data already in the snapshot.
