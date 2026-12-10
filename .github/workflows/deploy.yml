@@ -9,6 +9,7 @@ on:
     branches: [main]
   schedule:
     - cron: '17,47 * * * *' # every 30 minutes, off the busy top and bottom of the hour
+    - cron: '5 4 * * 1' # weekly keepalive (Mondays 04:05 UTC); also deploys like any other run
   workflow_dispatch:
 
 permissions:
@@ -51,3 +52,18 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # GitHub turns off scheduled workflows in a public repo after 60 days without
+  # commits, which would silently freeze the event data. Re-enabling the workflow
+  # through the API, even while it is already enabled, restarts that 60-day clock.
+  keepalive:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '5 4 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the scheduled refresh enabled
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/deploy.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -35,7 +35,7 @@ Listings are typically 30–45 minutes old: GitHub can start scheduled runs late
 
 The script uses the undocumented Play Hub events endpoint with the community-mapped "Drivable Set Championships" quick filter. The filter's template ID is looked up at run time, with a fallback to the last known ID. It may need updates if Play Hub changes. This project is not affiliated with or endorsed by Ravensburger.
 
-GitHub turns off scheduled workflows in public repositories after 60 days with no commits. If listings stop updating, re-enable the workflow from the Actions tab.
+GitHub turns off scheduled workflows in public repositories after 60 days with no commits. To prevent that, a keepalive job in the same workflow re-enables it every Monday, which restarts the 60-day clock. If listings stop updating anyway, re-enable the workflow from the Actions tab. Failed runs are emailed to the account that last changed the schedule, if GitHub Actions notifications are turned on in your GitHub notification settings.
 
 ## Location and map services
 
