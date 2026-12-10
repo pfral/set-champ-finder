@@ -55,7 +55,14 @@ The page address holds the current search, for example `?loc=Chicago%2C+IL&lat=4
 - Coordinates in links are rounded to two decimals (about 1 km), so a "Near me" search never shares a precise location. If "Near me" couldn't name the town, the link leaves the label out and shows "Shared location".
 - The Saved view isn't included: saved events are stored on each device only.
 - Weekends in links are named by their Friday's date (`wk`), and skipped days as `fri`, `sat` or `sun` (`skip`). Weekends that have passed are dropped when the page loads.
-- Values from a link are checked: invalid ones are ignored, and the radius is clamped to 10–500 miles. The default search (Boston, 50 miles, soonest first) keeps a clean address.
+- Values from a link are checked: invalid ones are ignored, and the radius is clamped to 10–500 miles. Before a starting point is chosen, with the default 50 miles and soonest first, the address stays clean.
+
+## First visit and the remembered search
+
+- A first-time visitor starts with an empty search box. The list shows a prompt to enter a town or ZIP code (or use "Near me"), and the map shows the continental US with no pins. Choosing a place adds the pins and zooms the map to fit the starting point and every event found (no closer than about town level; the travel radius if nothing is found). The ◎ button on the map does the same.
+- The last search (location, radius, sort, weekends and skipped days) is kept in the browser's local storage on that device, so a returning visitor opens to their own area. Nothing is sent anywhere.
+- A link with a search in it wins over the remembered search. Opening someone else's link doesn't replace the remembered search until the visitor changes something themselves.
+- A "Near me" search is remembered with coordinates rounded to about 1 km, the same as in links.
 
 ## Location and map services
 

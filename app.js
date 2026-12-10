@@ -29,7 +29,7 @@ function readSavedEvents() {
 const savedEvents = new Set(readSavedEvents());
 
 const state = {
-  origin: { lat: 42.3601, lon: -71.0589, label: 'Boston, MA' },
+  origin: null, // { lat, lon, label } once the visitor picks a starting point
   radius: 50,
   view: 'list',
   sort: 'date',
@@ -37,6 +37,7 @@ const state = {
   weekends: new Set(), // weekend keys (the Friday's date, YYYY-MM-DD) to show; empty means all dates
   skipDays: new Set(), // 'fri', 'sat' or 'sun' to leave out
   filtersOpen: false,
+  fromLink: false, // showing a shared link the visitor hasn't changed yet (not remembered)
   page: 1,
   selected: null,
   loading: true,
@@ -181,6 +182,7 @@ async function loadEvents() {
     const available = new Set(availableWeekends());
     state.weekends.forEach((key) => available.has(key) || state.weekends.delete(key));
     refresh();
+    centerOnOrigin(false); // a remembered or linked search: fit the events now that they're here
   } catch (error) {
     state.loading = false;
     state.error = error instanceof Error ? error.message : 'Unable to load events.';
@@ -197,6 +199,7 @@ function availableWeekends() {
 // Events within the radius that pass every filter except the weekend choice.
 // The weekend buttons count from this, so each count matches what tapping it shows.
 function eventsBeforeWeekendFilter() {
+  if (!state.origin) return []; // nothing is "nearby" until there's a starting point
   return events
     .map((event) => ({ ...event, distance: distanceMiles(state.origin, event) }))
     .filter((event) => event.distance <= state.radius)
@@ -233,11 +236,12 @@ function render() {
   const layout = $('#results-layout');
   const empty = $('#empty-state');
   const wasHidden = layout.hidden;
-  layout.hidden = state.filtered.length === 0;
+  // Before a starting point is chosen, the list shows a prompt beside the zoomed-out map.
+  layout.hidden = Boolean(state.origin) && state.filtered.length === 0;
   // Leaflet measures its container; re-measure after it becomes visible again.
   if (wasHidden && !layout.hidden && map) setTimeout(() => map.invalidateSize(), 0);
 
-  empty.hidden = state.filtered.length !== 0 || state.loading;
+  empty.hidden = !state.origin || state.filtered.length !== 0 || state.loading;
   let heading = 'No championships in this radius';
   let message = 'Try widening your travel distance or searching another location.';
   let action = 'Expand to ' + MAX_RADIUS + ' miles ';
@@ -267,20 +271,25 @@ function render() {
 function renderSummary() {
   const count = state.filtered.length;
   const noun = (state.savedOnly ? 'saved ' : '') + (count === 1 ? 'event' : 'events');
-  $('#results-count').innerHTML = state.loading
-    ? 'Loading Set Championships…'
-    : '<strong>' + count + ' ' + noun + '</strong> within ' +
+  let summary;
+  if (state.loading) summary = 'Loading Set Championships…';
+  else if (!state.origin)
+    summary = '<strong>' + events.length.toLocaleString('en-US') + ' upcoming Set Championships</strong> listed. Choose a starting point to see those near you.';
+  else
+    summary = '<strong>' + count + ' ' + noun + '</strong> within ' +
       state.radius + ' miles of ' + escapeText(state.origin.label) +
       (hasDateFilters() ? ', with date filters' : '');
+  $('#results-count').innerHTML = summary;
   renderSavedToggle();
-  const mapLocation = $('#map-location')?.lastElementChild;
-  if (mapLocation) mapLocation.textContent = state.origin.label;
+  const mapLocation = $('#map-location');
+  mapLocation.hidden = !state.origin;
+  if (state.origin) mapLocation.lastElementChild.textContent = state.origin.label;
 }
 
 // The count is saved events within the current radius, since those are the ones the toggle can show.
 function renderSavedToggle() {
   const toggle = $('#saved-toggle');
-  const inRadius = events.filter(
+  const inRadius = !state.origin ? 0 : events.filter(
     (event) => savedEvents.has(event.id) && distanceMiles(state.origin, event) <= state.radius
   ).length;
   toggle.setAttribute('aria-pressed', String(state.savedOnly));
@@ -440,11 +449,35 @@ function renderStatus() {
 function renderList() {
   const list = $('#event-list');
   list.innerHTML = '';
+  if (!state.origin) {
+    list.append(createStartPrompt());
+    return;
+  }
   const start = (state.page - 1) * LIST_PAGE_SIZE;
   for (const event of state.filtered.slice(start, start + LIST_PAGE_SIZE)) {
     list.append(createEventCard(event));
   }
   if (state.filtered.length > LIST_PAGE_SIZE) list.append(createPagination(start));
+}
+
+// Shown in place of the list until the visitor picks a starting point.
+function createStartPrompt() {
+  const prompt = document.createElement('div');
+  prompt.className = 'start-prompt';
+  prompt.innerHTML =
+    '<span class="start-prompt-icon" aria-hidden="true">⌖</span>' +
+    '<h3>Where are you starting from?</h3>' +
+    '<p>Enter a town or ZIP code above' + (locateButton.hidden ? '' : ', or use your current location') +
+    ', to see Set Championships within your travel radius.</p>';
+  if (!locateButton.hidden) {
+    const nearMe = document.createElement('button');
+    nearMe.type = 'button';
+    nearMe.className = 'start-prompt-button';
+    nearMe.textContent = 'Use my location';
+    nearMe.addEventListener('click', () => locateButton.click());
+    prompt.append(nearMe);
+  }
+  return prompt;
 }
 
 function createEventCard(event) {
@@ -558,25 +591,22 @@ function initializeMap() {
     $('#map-canvas').innerHTML = '<div class="map-unavailable">Map tiles could not load. Check your internet connection.</div>';
     return;
   }
-  map = L.map('map-canvas', { zoomControl: false, scrollWheelZoom: true }).setView(
-    [state.origin.lat, state.origin.lon],
-    zoomForRadius(state.radius)
-  );
+  map = L.map('map-canvas', { zoomControl: false, scrollWheelZoom: true });
+  centerOnOrigin(false);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution:
       '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
   }).addTo(map);
   eventLayer = L.layerGroup().addTo(map);
-  originMarker = L.circleMarker([state.origin.lat, state.origin.lon], {
+  // Added to the map once there's a starting point (see updateMap).
+  originMarker = L.circleMarker([0, 0], {
     radius: 7,
     color: '#fffefa',
     weight: 3,
     fillColor: '#6386bc',
     fillOpacity: 1,
-  })
-    .addTo(map)
-    .bindTooltip('Your starting location');
+  }).bindTooltip('Your starting location');
 }
 
 function updateMap() {
@@ -601,11 +631,38 @@ function updateMap() {
     marker.on('click', () => selectEvent(event.id));
     eventMarkers.set(event.id, marker);
   });
-  originMarker.setLatLng([state.origin.lat, state.origin.lon]);
+  if (state.origin) originMarker.setLatLng([state.origin.lat, state.origin.lon]).addTo(map);
+  else originMarker.remove();
 }
 
-function centerOnOrigin() {
-  if (map) map.setView([state.origin.lat, state.origin.lon], zoomForRadius(state.radius), { animate: true });
+// Before a search the map shows the continental US, where most events are.
+const OVERVIEW = { center: [39.5, -98.35], zoom: 4, phoneZoom: 3 };
+
+// Closest the map zooms when fitting a search, so one nearby event doesn't
+// zoom down to street level.
+const FIT_MAX_ZOOM = 11;
+
+// Shows the search area: zoomed to fit the starting point and the events found,
+// or the travel radius if none were found.
+function centerOnOrigin(animate = true) {
+  if (!map) return;
+  if (state.origin) {
+    const origin = L.latLng(state.origin.lat, state.origin.lon);
+    map.invalidateSize({ pan: false }); // the results area may have just been shown or resized
+    const size = map.getSize();
+    if (!size.x || !size.y) {
+      // The map is hidden, so it can't measure what fits; use a zoom for the radius.
+      map.setView(origin, zoomForRadius(state.radius), { animate: false });
+      return;
+    }
+    const bounds = state.filtered.length
+      ? L.latLngBounds([origin, ...state.filtered.map((event) => [event.lat, event.lon])])
+      : origin.toBounds(state.radius * 1609.34 * 2); // a square as wide as the radius circle
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: FIT_MAX_ZOOM, animate: animate });
+  } else {
+    const phone = window.matchMedia('(max-width: 620px)').matches;
+    map.setView(OVERVIEW.center, phone ? OVERVIEW.phoneZoom : OVERVIEW.zoom, { animate: animate });
+  }
 }
 
 // Highlights an event in the list and on the map, switching list pages if needed.
@@ -777,6 +834,7 @@ function setRadius(value) {
     radius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, Math.round(parsed)));
   }
   state.radius = radius;
+  state.fromLink = false;
   state.page = 1;
   $('#distance-input').value = radius;
   $('#distance-number').value = radius;
@@ -802,13 +860,14 @@ function setSearchBusy(busyLabel) {
 
 // Moves the search to a new starting point and shows the events around it.
 async function applyOrigin(origin) {
+  state.fromLink = false;
   state.origin = origin;
   state.page = 1;
   state.selected = null;
-  centerOnOrigin();
   // Events are already loaded for everywhere; only retry if the first load failed.
   if (state.error) await loadEvents();
   else refresh();
+  centerOnOrigin(); // after refresh, so the map can fit the events found
 }
 
 // --- Suggestions while typing (an ARIA combobox: the input owns a listbox) ---
@@ -983,6 +1042,7 @@ $('#saved-toggle').addEventListener('click', () => setSavedOnly(!state.savedOnly
 const phoneLayout = window.matchMedia('(max-width: 620px)');
 
 function applyFilters() {
+  state.fromLink = false;
   state.page = 1;
   refresh();
 }
@@ -1016,6 +1076,7 @@ $('#reset-filters').addEventListener('click', () => {
 
 $('#sort-select').addEventListener('change', (event) => {
   state.sort = event.target.value;
+  state.fromLink = false;
   state.page = 1;
   refresh();
 });
@@ -1034,7 +1095,7 @@ document.querySelectorAll('.view-button').forEach((button) =>
 
 $('#zoom-in').addEventListener('click', () => map?.zoomIn());
 $('#zoom-out').addEventListener('click', () => map?.zoomOut());
-$('#recenter').addEventListener('click', centerOnOrigin);
+$('#recenter').addEventListener('click', () => centerOnOrigin());
 
 // Retries after a load error, leaves saved-only view, clears the date filters,
 // or widens the search to the maximum radius.
@@ -1056,12 +1117,18 @@ $('#expand-radius').addEventListener('click', () => {
   setRadius(MAX_RADIUS);
 });
 
-// --- Shareable links ---
-// The page address holds the search (location, radius, sort), so refreshing,
-// bookmarking and copying the address all keep it. The saved-only view stays
-// out: saved events live on this device only.
+// --- Shareable links and the remembered search ---
+// The page address holds the search (location, radius, sort, date filters), so
+// refreshing, bookmarking and copying the address all keep it. The saved-only
+// view stays out: saved events live on this device only.
+//
+// The last search is also kept on this device, so a returning visitor opens to
+// their own area. A shared link wins over it, and opening someone else's link
+// doesn't replace it until the visitor changes the search themselves.
 
-const DEFAULT_SEARCH = { origin: { ...state.origin }, radius: state.radius, sort: state.sort };
+const DEFAULT_SEARCH = { radius: state.radius, sort: state.sort };
+const LAST_SEARCH_KEY = 'setchamp-last-search';
+const SEARCH_PARAMS = ['loc', 'lat', 'lon', 'r', 'sort', 'wk', 'skip'];
 const SORTS = ['date', 'distance'];
 const DEVICE_LABEL = 'Your location'; // label "Near me" uses when the town can't be named
 const SHARED_LABEL = 'Shared location';
@@ -1074,9 +1141,8 @@ function numberParam(params, name) {
   return Number.isFinite(number) ? number : null;
 }
 
-// Applies a search from the page address, ignoring anything invalid.
-function readSearchFromUrl() {
-  const params = new URLSearchParams(location.search);
+// Applies a search from a link or the remembered search, ignoring anything invalid.
+function readSearch(params) {
   const lat = numberParam(params, 'lat');
   const lon = numberParam(params, 'lon');
   if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
@@ -1099,29 +1165,62 @@ function readSearchFromUrl() {
     .forEach((day) => state.skipDays.add(day));
 }
 
-// The link for the current search. Coordinates are rounded to about 1 km so a
-// "Near me" search never shares a precise home location.
-function searchUrl() {
-  const url = new URL(location.href);
-  url.search = '';
-  url.hash = '';
-  const params = url.searchParams;
-  if (state.origin.label !== DEVICE_LABEL) params.set('loc', state.origin.label);
-  params.set('lat', state.origin.lat.toFixed(2));
-  params.set('lon', state.origin.lon.toFixed(2));
+// Starts from the page address if it holds a search, otherwise from the
+// search remembered on this device.
+function loadStartingSearch() {
+  const fromAddress = new URLSearchParams(location.search);
+  if (SEARCH_PARAMS.some((name) => fromAddress.has(name))) {
+    readSearch(fromAddress);
+    state.fromLink = Boolean(state.origin);
+    return;
+  }
+  let remembered = null;
+  try {
+    remembered = localStorage.getItem(LAST_SEARCH_KEY);
+  } catch {
+    remembered = null; // storage blocked: start blank
+  }
+  if (remembered) readSearch(new URLSearchParams(remembered));
+}
+
+// Keeps the current search on this device for the next visit.
+function rememberSearch() {
+  if (!state.origin || state.fromLink) return;
+  try {
+    localStorage.setItem(LAST_SEARCH_KEY, searchParams(true).toString());
+  } catch {
+    // Storage full or blocked: the page still works, it just won't remember.
+  }
+}
+
+// The current search as address parameters. Coordinates are rounded to about
+// 1 km so a "Near me" search never shares a precise home location; the label
+// "Your location" is only kept on this device, never put in a link.
+function searchParams(forDevice = false) {
+  const params = new URLSearchParams();
+  if (state.origin) {
+    if (forDevice || state.origin.label !== DEVICE_LABEL) params.set('loc', state.origin.label);
+    params.set('lat', state.origin.lat.toFixed(2));
+    params.set('lon', state.origin.lon.toFixed(2));
+  }
   params.set('r', String(state.radius));
   params.set('sort', state.sort);
   if (state.weekends.size) params.set('wk', [...state.weekends].sort().join(','));
   if (state.skipDays.size) params.set('skip', EVENT_DAYS.filter((day) => state.skipDays.has(day)).join(','));
+  return params;
+}
+
+// The link for the current search.
+function searchUrl() {
+  const url = new URL(location.href);
+  url.hash = '';
+  url.search = isDefaultSearch() ? '' : searchParams().toString();
   return url;
 }
 
 function isDefaultSearch() {
-  const origin = DEFAULT_SEARCH.origin;
   return (
-    state.origin.lat === origin.lat &&
-    state.origin.lon === origin.lon &&
-    state.origin.label === origin.label &&
+    !state.origin &&
     state.radius === DEFAULT_SEARCH.radius &&
     state.sort === DEFAULT_SEARCH.sort &&
     !hasDateFilters()
@@ -1131,12 +1230,10 @@ function isDefaultSearch() {
 // Keeps the address in step with the search. Replaces the history entry rather
 // than adding one, so the back button isn't filled with every slider move.
 function syncUrl() {
-  let url = searchUrl();
-  if (isDefaultSearch()) {
-    url = new URL(location.href);
-    url.search = '';
-  }
+  const url = searchUrl();
+  url.hash = location.hash;
   if (url.href !== location.href) history.replaceState(null, '', url);
+  rememberSearch();
 }
 
 async function copyText(text) {
@@ -1183,8 +1280,11 @@ function showShareStatus(message) {
 // Phones get the system share menu; computers copy the link.
 async function shareResults() {
   const url = searchUrl().href;
-  const place = state.origin.label === DEVICE_LABEL ? 'a shared location' : state.origin.label;
-  const text = 'Set Championships within ' + state.radius + ' miles of ' + place;
+  let text = 'Find Set Championships near you';
+  if (state.origin) {
+    const place = state.origin.label === DEVICE_LABEL ? 'a shared location' : state.origin.label;
+    text = 'Set Championships within ' + state.radius + ' miles of ' + place;
+  }
   const touch = window.matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.share) {
     try {
@@ -1205,6 +1305,6 @@ shareButton.addEventListener('click', shareResults);
 // Start
 // ---------------------------------------------------------------------------
 
-readSearchFromUrl();
+loadStartingSearch();
 initializeMap();
 loadEvents();

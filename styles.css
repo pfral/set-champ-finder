@@ -1824,3 +1824,63 @@ footer {
     font-size: 13px;
   }
 }
+
+/* Before a starting point is chosen: a prompt in place of the event list. */
+
+.map-location[hidden] {
+  display: none;
+}
+
+.start-prompt {
+  padding: 34px 26px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--card);
+  text-align: center;
+}
+
+.start-prompt-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--pale);
+  color: var(--green);
+  font-size: 24px;
+}
+
+.start-prompt h3 {
+  margin: 14px 0 8px;
+  font: 700 20px var(--sans);
+  color: var(--ink);
+}
+
+.start-prompt p {
+  max-width: 340px;
+  margin: 0 auto;
+  color: #3a4540;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.start-prompt-button {
+  margin-top: 18px;
+  height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--green);
+  border-radius: 4px;
+  background: var(--green);
+  color: white;
+  font: 700 15px var(--sans);
+  cursor: pointer;
+}
+
+.start-prompt-button:hover {
+  background: var(--green-dark);
+}
+
+.start-prompt-button:focus-visible {
+  outline: 3px solid #9fbfa6;
+  outline-offset: 2px;
+}

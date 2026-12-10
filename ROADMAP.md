@@ -21,7 +21,6 @@ Planned improvements to Set Champ Finder, most important first within each secti
 
 ## Later
 
-- [ ] **Remember the last search.** Returning visitors without a shared link start from their last location and radius instead of Boston, 50 miles.
 - [ ] **Keep saved events visible outside the radius.** The Saved view currently hides saved events beyond the current travel radius.
 - [ ] **Group the list by date.** Headings like "This Saturday, Dec 13" to make the list easier to scan.
 - [ ] **Group map pins when zoomed out** (marker clustering), for wide searches around big cities.
@@ -32,6 +31,8 @@ Planned improvements to Set Champ Finder, most important first within each secti
 - [ ] **Driving time instead of straight-line distance.** Needs a routing service; only if players ask for it.
 
 ## Done
+
+- [x] **No default city, and remember the last search** — Dec 10, 2026. First visits start with an empty search box, a prompt, and a zoomed-out US map with no pins; returning visitors open to their last search, stored only on their device.
 
 - [x] **Filters panel with weekend and skip-day filters** — Dec 10, 2026. One Filters button holds the travel radius, weekend buttons (several can be picked, built from the event data) and Skip days; chips under the search box show what's set and open or close the panel. A bottom sheet on phones. Larger, darker text in the search area.
 
