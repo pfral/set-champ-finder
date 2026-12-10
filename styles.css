@@ -34,6 +34,11 @@
   --success-line: #b9d3c0;
   --success-text: #3f7552;
   --footer-bg: #253d34;
+  --lq: #5b4a9e; /* Local Qualifier Set Champs: card edge, pins, label dot */
+  --lq-text: #4a3b8a;
+  --lq-tint: #ece8f7; /* LQ date tile */
+  --lq-tile-text: #3b2f72;
+  --on-lq: #ffffff;
   --attrib-bg: rgba(255, 254, 250, 0.84);
   --map-tiles: none; /* filter applied to the map tiles */
   --serif: Georgia, 'Times New Roman', serif;
@@ -74,6 +79,11 @@
   --success-line: #3f6a50;
   --success-text: #9fd4b5;
   --footer-bg: #0b1210;
+  --lq: #a998ec;
+  --lq-text: #c3b6f7;
+  --lq-tint: #2a2442;
+  --lq-tile-text: #d9d0ff;
+  --on-lq: #17112e;
   --attrib-bg: rgba(26, 37, 33, 0.85);
   /* Darkens the OpenStreetMap tiles to match. */
   --map-tiles: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.9) saturate(0.55);
@@ -2029,4 +2039,64 @@ footer {
 /* Dark mode: darken the map tiles (no effect in light mode). */
 .leaflet-tile-pane {
   filter: var(--map-tiles);
+}
+
+/* Local Qualifier (LQ) Set Championships: purple label, date tile, card edge and pins. */
+.event-card.lq {
+  border-left: 4px solid var(--lq);
+  padding-left: 15px; /* the thicker edge takes 3px: content stays put */
+}
+
+.event-card.lq .date-tile {
+  background: var(--lq-tint);
+  color: var(--lq-tile-text);
+}
+
+.event-card.lq .event-type {
+  color: var(--lq-text);
+}
+
+.event-card.lq .event-type::before,
+.legend-dot.lq {
+  background: var(--lq);
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend {
+  gap: 16px;
+}
+
+.custom-event-marker.lq span {
+  background: var(--lq);
+  color: var(--on-lq);
+}
+
+.custom-event-marker.lq.selected span {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.popup-type {
+  display: block;
+  color: var(--lq-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 850px) {
+  .event-card.lq {
+    padding-left: 10px;
+  }
+}
+
+/* Event type gets its own row in the Filters panel, so its buttons stay on one line. */
+.filters-panel .type-group {
+  grid-column: 1 / -1;
 }

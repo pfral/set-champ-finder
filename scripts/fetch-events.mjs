@@ -1,17 +1,22 @@
-// Fetches every upcoming Disney Lorcana Set Championship from Ravensburger Play Hub
-// and writes a compact snapshot for the site to read.
+// Fetches every upcoming Disney Lorcana Set Championship, regular and Local
+// Qualifier (LQ), from Ravensburger Play Hub and writes a compact snapshot for
+// the site to read.
 //
 // Usage: node scripts/fetch-events.mjs [output path]   (default: events.json)
 //
 // Play Hub only allows browsers on its own site to call its API, so the public
 // site can't fetch it directly. This runs on a schedule in GitHub Actions instead:
-// about 24 requests every 30 minutes, however many people visit the site.
+// about 27 requests every 30 minutes, however many people visit the site.
 
 import { writeFile } from 'node:fs/promises';
 
 const API_BASE = 'https://api.cloudflare.ravensburgerplay.com/hydraproxy/api/v2';
 // Last known template ID for the "Drivable Set Championships" quick filter.
 const FILTER_ID_FALLBACK = 'b6f02bc3-b546-4672-94e3-d1e7d5d075a3';
+// Template ID Play Hub gives Local Qualifier Set Championships (an event's
+// event_configuration_template). LQs follow the same dates and rules as other
+// Set Championships, with different prizing, at stores selected to run one.
+const LQ_TEMPLATE_ID = '5cefb083-2816-423d-826a-f1657cc7024a';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200; // safety stop
 const DELAY_MS = 300; // pause between requests, to go easy on the API
@@ -70,11 +75,12 @@ function normalizeEvent(raw) {
     capacity: raw.capacity || null,
     lat: Math.round(lat * 1e5) / 1e5,
     lon: Math.round(lon * 1e5) / 1e5,
+    ...(raw.event_configuration_template === LQ_TEMPLATE_ID ? { type: 'lq' } : {}), // regular events leave it out
   };
 }
 
-async function main() {
-  const templateId = await getChampionshipTemplateId();
+// Every upcoming event made from one template, page by page.
+async function fetchTemplate(templateId, name) {
   const params = new URLSearchParams({
     game_slug: 'disney-lorcana',
     display_statuses: 'upcoming',
@@ -91,10 +97,20 @@ async function main() {
     const results = data.results || [];
     total = Number(data.total ?? data.count ?? results.length);
     raw.push(...results);
-    console.log(`Page ${page}: ${raw.length} / ${total}`);
+    console.log(`${name} page ${page}: ${raw.length} / ${total}`);
     if (results.length === 0) break;
     await sleep(DELAY_MS);
   }
+  // Refuse to publish a badly short snapshot; the last good one stays live.
+  if (raw.length < total * 0.9) throw new Error(`Only got ${raw.length} of ${total} ${name} events; not writing a snapshot.`);
+  return raw;
+}
+
+async function main() {
+  const raw = [
+    ...(await fetchTemplate(await getChampionshipTemplateId(), 'Set Championship')),
+    ...(await fetchTemplate(LQ_TEMPLATE_ID, 'LQ Set Championship')),
+  ];
 
   const seen = new Set();
   const events = raw
@@ -102,9 +118,7 @@ async function main() {
     .filter((event) => event && !seen.has(event.id) && seen.add(event.id))
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  // Refuse to publish an empty or badly short snapshot; the last good one stays live.
   if (events.length === 0) throw new Error('Play Hub returned no events; not writing a snapshot.');
-  if (raw.length < total * 0.9) throw new Error(`Only got ${raw.length} of ${total} events; not writing a snapshot.`);
 
   const snapshot = { generatedAt: new Date().toISOString(), source: 'Ravensburger Play Hub', count: events.length, events };
   await writeFile(output, JSON.stringify(snapshot));

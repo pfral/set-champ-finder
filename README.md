@@ -1,6 +1,6 @@
 # Set Champ Finder
 
-A responsive event finder for Disney Lorcana Set Championships. The page includes address search, a Filters panel (10–500 mile travel radius, weekends, and days to skip), distance/date sorting, saved events, list and map views, and an interactive Leaflet map using OpenStreetMap tiles.
+A responsive event finder for Disney Lorcana Set Championships, including Local Qualifier (LQ) Set Championships. The page includes address search, a Filters panel (10–500 mile travel radius, weekends, days to skip, and event type), distance/date sorting, saved events, list and map views, and an interactive Leaflet map using OpenStreetMap tiles.
 
 Live site: https://pfral.github.io/set-champ-finder/
 
@@ -34,7 +34,9 @@ Play Hub's API only allows browsers on Ravensburger's own site to read it, so th
 
 Listings are typically 30–45 minutes old: GitHub can start scheduled runs late, and Pages caches files for up to about 10 minutes. Registration counts in particular may lag. Running more often than every 15 minutes gains little for those reasons, and adds load on Play Hub. To refresh immediately, run the "Deploy site" workflow from the repository's Actions tab. If a run can't fetch a complete snapshot, it fails without deploying, and the previous version stays live.
 
-The script uses the undocumented Play Hub events endpoint with the community-mapped "Drivable Set Championships" quick filter. The filter's template ID is looked up at run time, with a fallback to the last known ID. It may need updates if Play Hub changes. This project is not affiliated with or endorsed by Ravensburger.
+The script uses the undocumented Play Hub events endpoint with the community-mapped "Drivable Set Championships" quick filter. The filter's template ID is looked up at run time, with a fallback to the last known ID. It may need updates if Play Hub changes.
+
+Local Qualifier (LQ) Set Championships use a separate template, `5cefb083-2816-423d-826a-f1657cc7024a` (each event's `event_configuration_template`), so the script fetches that template too. LQ events get `"type": "lq"` in `events.json`; regular events leave `type` out. LQs follow the same dates and rules as other Set Championships, with different prizing, at stores selected to run one. This project is not affiliated with or endorsed by Ravensburger.
 
 GitHub turns off scheduled workflows in public repositories after 60 days with no commits. To prevent that, a keepalive job in the same workflow re-enables it every Monday, which restarts the 60-day clock. If listings stop updating anyway, re-enable the workflow from the Actions tab. Failed runs are emailed to the account that last changed the schedule, if GitHub Actions notifications are turned on in your GitHub notification settings.
 
@@ -47,14 +49,15 @@ The **Filters** button opens a panel with the travel radius, the weekends, and d
 - Each weekend shows how many events it has within the radius, after the other filters, so the number matches what choosing it shows.
 - **Skip days** leaves out Fridays, Saturdays or Sundays; at least one day stays on.
 - Days are the event's local date, in the venue's time zone.
+- **Event type** shows all events, regular Set Championships only, or LQs only, with counts. LQs have a purple label, card edge, date tile and map pin.
 
 ## Shareable links
 
-The page address holds the current search, for example `?loc=Chicago%2C+IL&lat=41.88&lon=-87.63&r=120&sort=distance&wk=2027-01-08,2027-01-22&skip=fri`, so refreshing, bookmarking and copying the address keep it. The address is updated in place, so the back button isn't filled with every change. The **Share** button opens the system share menu on phones and copies the link on computers.
+The page address holds the current search, for example `?loc=Chicago%2C+IL&lat=41.88&lon=-87.63&r=120&sort=distance&wk=2027-01-08,2027-01-22&skip=fri&type=lq`, so refreshing, bookmarking and copying the address keep it. The address is updated in place, so the back button isn't filled with every change. The **Share** button opens the system share menu on phones and copies the link on computers.
 
 - Coordinates in links are rounded to two decimals (about 1 km), so a "Near me" search never shares a precise location. If "Near me" couldn't name the town, the link leaves the label out and shows "Shared location".
 - The Saved view isn't included: saved events are stored on each device only.
-- Weekends in links are named by their Friday's date (`wk`), and skipped days as `fri`, `sat` or `sun` (`skip`). Weekends that have passed are dropped when the page loads.
+- Weekends in links are named by their Friday's date (`wk`), and skipped days as `fri`, `sat` or `sun` (`skip`). `type` is `set` or `lq`, and is left out when showing both. Weekends that have passed are dropped when the page loads.
 - Values from a link are checked: invalid ones are ignored, and the radius is clamped to 10–500 miles. Before a starting point is chosen, with the default 50 miles and soonest first, the address stays clean.
 
 ## First visit and the remembered search

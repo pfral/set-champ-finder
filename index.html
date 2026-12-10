@@ -85,6 +85,11 @@
             <p class="filter-hint">Tap a day you can’t play.</p>
             <div class="chip-row" id="day-chips"></div>
           </fieldset>
+          <fieldset class="filter-group type-group">
+            <legend>Event type</legend>
+            <p class="filter-hint">LQs are Local Qualifier Set Champs, run at selected stores.</p>
+            <div class="chip-row" id="type-chips"></div>
+          </fieldset>
           <button type="button" class="show-results" id="show-results">Show events</button>
         </div>
       </section>
@@ -98,7 +103,7 @@
           </div>
         </div>
 
-        <div class="results-meta"><p id="results-count" aria-live="polite">Finding events…</p><div class="legend"><span class="legend-dot"></span> SET CHAMPIONSHIP</div></div>
+        <div class="results-meta"><p id="results-count" aria-live="polite">Finding events…</p><div class="legend"><span><span class="legend-dot"></span> SET CHAMPIONSHIP</span><span><span class="legend-dot lq"></span> LOCAL QUALIFIER</span></div></div>
         <div id="loading-note" class="source-note"><span class="note-icon">i</span><span>Loading Set Championship listings from Ravensburger Play Hub…</span></div>
 
         <div class="results-layout" id="results-layout">

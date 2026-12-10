@@ -4,10 +4,6 @@ Planned improvements to Set Champ Finder, most important first within each secti
 
 ## Up next
 
-- [ ] **High priority, waiting on Play Hub: list LQ Set Championships too.** Once Ravensburger Play Hub (RPH) settles how Local Qualifier (LQ) Set Championships appear there, show them alongside regular Set Championships, clearly labelled, with a way to show one type, the other, or both (in the list, on the map and in shareable links).
-  - To check when RPH is ready: whether LQs come through the same "Drivable Set Championships" quick filter that `scripts/fetch-events.mjs` uses, or need a separate filter or event type; and which field tells the two apart.
-  - How LQs work: same season window and Friday–Sunday days as regular Set Championships, but different prizing, and only stores Ravensburger selects can run one. So there will be far fewer LQs.
-  - Design notes: an event-type control (Regular / LQ / Both) that combines with the date filter. An "LQ" badge on cards and map pins, explaining that it's a Local Qualifier with different prizing (show prize details if Play Hub provides them). When "LQ only" finds nothing nearby, suggest a wider radius.
 - [ ] **"Spots open only" filter and spots-left badges.** Show "4 spots left" or "Full" on each card, and a filter to hide full events. Uses the registration and capacity data already in the snapshot.
 - [ ] **Add to calendar.** A button on each event that downloads a calendar file (works with Google, Apple and Outlook) with the venue, start time in the event's time zone, and the Play Hub link.
 - [ ] **Directions.** A link on each card and map popup that opens the venue in Google or Apple Maps.
@@ -30,6 +26,7 @@ Planned improvements to Set Champ Finder, most important first within each secti
 
 ## Done
 
+- [x] **LQ Set Championships** — Dec 10, 2026. Local Qualifier Set Champs are fetched alongside regular ones (Play Hub template `5cefb083-2816-423d-826a-f1657cc7024a`, read from each event's `event_configuration_template`). They have a purple label, card edge, date tile and map pin, and an Event type filter (All / Set Champs / LQs only, with counts) that works in links and the remembered search. Possible follow-up: show LQ prize details if Play Hub provides them.
 - [x] **Dark mode** — Dec 10, 2026. Kept the Forest colours (after comparing three palettes) and added a dark version. It follows the device's light/dark setting, and a sun/moon button in the header overrides it, remembered on the device. The map tiles and intro illustration darken to match. All colours now live in named theme colours at the top of `styles.css`.
 - [x] **Larger, clearer text on phones** — Dec 10, 2026. No text below 11px (it went down to 8px), darker grey text throughout, and card titles, venues and details wrap on phones and tablets instead of being cut off. The phone toolbar fits on one line and the map popup fits the screen.
 - [x] **No default city, and remember the last search** — Dec 10, 2026. First visits start with an empty search box, a prompt, and a zoomed-out US map with no pins; returning visitors open to their last search, stored only on their device.

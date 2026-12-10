@@ -36,6 +36,7 @@ const state = {
   savedOnly: false, // show only events the user has hearted
   weekends: new Set(), // weekend keys (the Friday's date, YYYY-MM-DD) to show; empty means all dates
   skipDays: new Set(), // 'fri', 'sat' or 'sun' to leave out
+  eventType: 'all', // 'all', 'set' (regular Set Championships only) or 'lq' (Local Qualifiers only)
   filtersOpen: false,
   fromLink: false, // showing a shared link the visitor hasn't changed yet (not remembered)
   page: 1,
@@ -44,6 +45,7 @@ const state = {
   error: null,
   lastUpdated: null,
   nearby: [], // in radius, before the weekend filter (for the weekend counts)
+  typeCounts: { set: 0, lq: 0 }, // in radius with every other filter, for the event type counts
   filtered: [],
 };
 
@@ -154,6 +156,7 @@ function prepareEvent(event) {
   const local = localDay(event.date, event.timezone);
   return {
     ...event,
+    type: event.type === 'lq' ? 'lq' : 'set', // the snapshot marks only LQs
     day: local.day,
     weekend: local.weekend,
     fee: formatFee(event.costCents, event.currency),
@@ -196,9 +199,8 @@ function availableWeekends() {
   return [...new Set(events.map((event) => event.weekend).filter(Boolean))].sort();
 }
 
-// Events within the radius that pass every filter except the weekend choice.
-// The weekend buttons count from this, so each count matches what tapping it shows.
-function eventsBeforeWeekendFilter() {
+// Events within the radius, with saved-only and skipped days applied.
+function eventsInRadius() {
   if (!state.origin) return []; // nothing is "nearby" until there's a starting point
   return events
     .map((event) => ({ ...event, distance: distanceMiles(state.origin, event) }))
@@ -207,15 +209,23 @@ function eventsBeforeWeekendFilter() {
     .filter((event) => !state.skipDays.has(event.day));
 }
 
+const inWeekends = (event) => !state.weekends.size || state.weekends.has(event.weekend);
+const ofType = (event) => state.eventType === 'all' || event.type === state.eventType;
+
 function hasDateFilters() {
   return state.weekends.size > 0 || state.skipDays.size > 0;
 }
 
-// Recomputes distances, applies the radius, saved and date filters and sort, then renders.
+// Recomputes distances, applies the radius, saved, date and type filters and sort, then renders.
 function refresh() {
-  state.nearby = eventsBeforeWeekendFilter();
+  const inRadius = eventsInRadius();
+  // Each filter's counts leave out that filter's own choice, so a count matches
+  // what tapping that button shows.
+  state.nearby = inRadius.filter(ofType);
+  state.typeCounts = { set: 0, lq: 0 };
+  inRadius.filter(inWeekends).forEach((event) => state.typeCounts[event.type]++);
   state.filtered = state.nearby
-    .filter((event) => !state.weekends.size || state.weekends.has(event.weekend))
+    .filter(inWeekends)
     .sort((a, b) => (state.sort === 'date' ? new Date(a.date) - new Date(b.date) : a.distance - b.distance));
   state.page = Math.min(state.page, Math.max(1, Math.ceil(state.filtered.length / LIST_PAGE_SIZE)));
   if (!state.filtered.some((event) => event.id === state.selected)) state.selected = null;
@@ -253,6 +263,12 @@ function render() {
     heading = 'No saved events in this radius';
     message = 'Tap ♡ on an event to save it. Saved events outside your travel radius are not shown.';
     action = 'Show all events ';
+  } else if (state.eventType !== 'all' && !hasDateFilters()) {
+    heading = 'No ' + (state.eventType === 'lq' ? 'LQ Set Champs' : 'regular Set Champs') + ' in this radius';
+    message = state.eventType === 'lq'
+      ? 'LQs run only at stores selected to host one. Try a wider travel radius, or show every event type.'
+      : 'Try a wider travel radius, or show every event type.';
+    action = 'Show all event types ';
   } else if (hasDateFilters()) {
     heading = 'No championships on these dates';
     message = 'Try more weekends, fewer skipped days, or a wider travel radius.';
@@ -261,7 +277,7 @@ function render() {
   empty.querySelector('h3').textContent = heading;
   empty.querySelector('p').textContent = message;
   const emptyAction = $('#expand-radius');
-  emptyAction.hidden = !state.error && !state.savedOnly && !hasDateFilters() && state.radius >= MAX_RADIUS;
+  emptyAction.hidden = !state.error && !state.savedOnly && !hasDateFilters() && state.eventType === 'all' && state.radius >= MAX_RADIUS;
   emptyAction.firstChild.textContent = action;
 
   renderList();
@@ -278,6 +294,7 @@ function renderSummary() {
   else
     summary = '<strong>' + count + ' ' + noun + '</strong> within ' +
       state.radius + ' miles of ' + escapeText(state.origin.label) +
+      (state.eventType !== 'all' ? (state.eventType === 'lq' ? ', LQs only' : ', regular Set Champs only') : '') +
       (hasDateFilters() ? ', with date filters' : '');
   $('#results-count').innerHTML = summary;
   renderSavedToggle();
@@ -346,9 +363,25 @@ function renderFilters() {
     })
   );
 
+  const typeChoices = [
+    ['all', 'All', null, 'All event types'],
+    ['set', 'Set Champs', state.typeCounts.set, 'Regular Set Championships only'],
+    ['lq', 'LQs only', state.typeCounts.lq, 'Local Qualifier Set Championships only'],
+  ];
+  $('#type-chips').replaceChildren(
+    ...typeChoices.map(([type, label, count, ariaLabel]) => {
+      const chip = createFilterChip(label, 'type:' + type, state.eventType === type, count, () => {
+        state.eventType = type;
+        applyFilters();
+      }, ariaLabel + (count === null ? '' : ', ' + count + (count === 1 ? ' event' : ' events')));
+      if (type === 'lq') chip.classList.add('lq-chip');
+      return chip;
+    })
+  );
+
   renderFilterSummary();
 
-  const active = (state.weekends.size ? 1 : 0) + (state.skipDays.size ? 1 : 0);
+  const active = (state.weekends.size ? 1 : 0) + (state.skipDays.size ? 1 : 0) + (state.eventType !== 'all' ? 1 : 0);
   const badge = $('#filters-badge');
   badge.hidden = active === 0;
   badge.textContent = active;
@@ -395,6 +428,10 @@ function renderFilterSummary() {
   if (state.skipDays.size) {
     const label = 'No ' + EVENT_DAYS.filter((day) => state.skipDays.has(day)).map((day) => DAY_NAMES[day]).join(', ');
     chips.push(summaryChip(label, 'summary:days', 'Remove skipped days', () => state.skipDays.clear()));
+  }
+  if (state.eventType !== 'all') {
+    const label = state.eventType === 'lq' ? 'LQs only' : 'Set Champs only';
+    chips.push(summaryChip(label, 'summary:type', 'Show all event types', () => (state.eventType = 'all')));
   }
   $('#filter-chips').replaceChildren(...chips);
 }
@@ -483,14 +520,15 @@ function createStartPrompt() {
 function createEventCard(event) {
   const date = formatDate(event.date, event.timezone);
   const card = document.createElement('article');
-  card.className = 'event-card' + (state.selected === event.id ? ' selected' : '');
+  const lq = event.type === 'lq';
+  card.className = 'event-card' + (lq ? ' lq' : '') + (state.selected === event.id ? ' selected' : '');
   card.dataset.eventId = event.id;
   card.tabIndex = 0;
-  card.setAttribute('aria-label', event.title + ' at ' + event.venue + ', ' + date.full);
+  card.setAttribute('aria-label', (lq ? 'Local Qualifier: ' : '') + event.title + ' at ' + event.venue + ', ' + date.full);
   card.innerHTML =
     '<div class="date-tile"><span class="month">' + date.month + '</span><span class="day">' + date.day + '</span></div>' +
     '<div class="card-main">' +
-      '<div class="event-type">SET CHAMPIONSHIP</div>' +
+      '<div class="event-type">' + (lq ? 'LOCAL QUALIFIER SET CHAMP' : 'SET CHAMPIONSHIP') + '</div>' +
       '<h3>' + escapeText(event.title) + '</h3>' +
       '<p class="event-venue"><span>⌖</span>' + escapeText(event.venue) + ' · ' + escapeText(event.city) + '</p>' +
       '<div class="card-bottom">' +
@@ -618,7 +656,7 @@ function updateMap() {
   eventMarkers.clear();
   state.filtered.forEach((event, index) => {
     const icon = L.divIcon({
-      className: 'custom-event-marker' + (state.selected === event.id ? ' selected' : ''),
+      className: 'custom-event-marker' + (event.type === 'lq' ? ' lq' : '') + (state.selected === event.id ? ' selected' : ''),
       html: '<span><b>' + (index + 1) + '</b></span>',
       iconSize: [30, 38],
       iconAnchor: [15, 30],
@@ -626,6 +664,7 @@ function updateMap() {
     const marker = L.marker([event.lat, event.lon], { icon: icon }).addTo(eventLayer);
     const date = formatDate(event.date, event.timezone);
     marker.bindPopup(
+      (event.type === 'lq' ? '<span class="popup-type">Local Qualifier</span>' : '') +
       '<strong>' + escapeText(event.title) + '</strong><br>' +
       escapeText(event.venue) + ' · ' + escapeText(event.city) + '<br>' +
       date.full + ' · ' + date.time + ' · ' + Math.round(event.distance) + ' mi away' +
@@ -1074,6 +1113,7 @@ document.addEventListener('keydown', (event) => {
 $('#reset-filters').addEventListener('click', () => {
   state.weekends.clear();
   state.skipDays.clear();
+  state.eventType = 'all';
   state.radius = DEFAULT_SEARCH.radius;
   applyFilters();
 });
@@ -1101,7 +1141,7 @@ $('#zoom-in').addEventListener('click', () => map?.zoomIn());
 $('#zoom-out').addEventListener('click', () => map?.zoomOut());
 $('#recenter').addEventListener('click', () => centerOnOrigin());
 
-// Retries after a load error, leaves saved-only view, clears the date filters,
+// Retries after a load error, leaves saved-only view, shows all event types, clears the date filters,
 // or widens the search to the maximum radius.
 $('#expand-radius').addEventListener('click', () => {
   if (state.error) {
@@ -1110,6 +1150,11 @@ $('#expand-radius').addEventListener('click', () => {
   }
   if (state.savedOnly) {
     setSavedOnly(false);
+    return;
+  }
+  if (state.eventType !== 'all' && !hasDateFilters()) {
+    state.eventType = 'all';
+    applyFilters();
     return;
   }
   if (hasDateFilters()) {
@@ -1132,7 +1177,8 @@ $('#expand-radius').addEventListener('click', () => {
 
 const DEFAULT_SEARCH = { radius: state.radius, sort: state.sort };
 const LAST_SEARCH_KEY = 'setchamp-last-search';
-const SEARCH_PARAMS = ['loc', 'lat', 'lon', 'r', 'sort', 'wk', 'skip'];
+const SEARCH_PARAMS = ['loc', 'lat', 'lon', 'r', 'sort', 'wk', 'skip', 'type'];
+const EVENT_TYPES = ['set', 'lq']; // 'all' is left out of links
 const SORTS = ['date', 'distance'];
 const DEVICE_LABEL = 'Your location'; // label "Near me" uses when the town can't be named
 const SHARED_LABEL = 'Shared location';
@@ -1167,6 +1213,7 @@ function readSearch(params) {
     .filter((day) => EVENT_DAYS.includes(day))
     .slice(0, MAX_SKIPPED_DAYS)
     .forEach((day) => state.skipDays.add(day));
+  if (EVENT_TYPES.includes(params.get('type'))) state.eventType = params.get('type');
 }
 
 // Starts from the page address if it holds a search, otherwise from the
@@ -1211,6 +1258,7 @@ function searchParams(forDevice = false) {
   params.set('sort', state.sort);
   if (state.weekends.size) params.set('wk', [...state.weekends].sort().join(','));
   if (state.skipDays.size) params.set('skip', EVENT_DAYS.filter((day) => state.skipDays.has(day)).join(','));
+  if (state.eventType !== 'all') params.set('type', state.eventType);
   return params;
 }
 
@@ -1227,6 +1275,7 @@ function isDefaultSearch() {
     !state.origin &&
     state.radius === DEFAULT_SEARCH.radius &&
     state.sort === DEFAULT_SEARCH.sort &&
+    state.eventType === 'all' &&
     !hasDateFilters()
   );
 }
