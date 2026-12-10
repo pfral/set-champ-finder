@@ -39,15 +39,33 @@
 
       <section class="search-panel" aria-label="Event search">
         <form id="search-form" class="location-form">
-          <label for="address-input">I’M STARTING FROM</label>
+          <label for="address-input">Starting from</label>
           <div class="location-input-wrap"><span class="pin-icon" aria-hidden="true">⌖</span><input id="address-input" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="address-suggestions" value="Boston, MA" placeholder="City, state or ZIP code" /><ul id="address-suggestions" class="suggestions" role="listbox" aria-label="Suggested places" hidden></ul><button class="clear-address" id="clear-address" type="button" aria-label="Clear location">×</button><button class="locate-button" id="locate-button" type="button" aria-label="Use my current location" title="Use my current location"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg><span class="locate-label">Near me</span></button></div>
+          <button class="filters-button" id="filters-button" type="button" aria-expanded="false" aria-controls="filters-panel"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg><span>Filters</span><span class="filters-badge" id="filters-badge" hidden></span></button>
           <button class="search-button" type="submit"><span>Find events</span><span aria-hidden="true">→</span></button>
           <p id="search-error" class="search-error" role="alert" hidden></p>
         </form>
-        <div class="distance-control">
-          <div class="distance-head"><label for="distance-number">TRAVEL RADIUS</label><span class="distance-value"><input id="distance-number" type="number" min="10" max="500" step="1" value="50" aria-label="Travel radius in miles" /> <span>miles</span></span></div>
-          <input id="distance-input" type="range" min="10" max="500" step="1" value="50" aria-label="Maximum travel distance in miles" />
-          <div class="range-labels"><span>10 mi</span><span>250 mi</span><span>500 mi</span></div>
+        <div class="filter-chips" id="filter-chips" role="group" aria-label="Current filters"></div>
+        <div class="filters-backdrop" id="filters-backdrop" hidden></div>
+        <div class="filters-panel" id="filters-panel" role="region" aria-labelledby="filters-title" hidden>
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="filters-head"><h2 id="filters-title" tabindex="-1">Filters</h2><button type="button" class="reset-filters" id="reset-filters">Reset filters</button></div>
+          <div class="filter-group distance-control">
+            <div class="distance-head"><label for="distance-number">Travel radius</label><span class="distance-value"><input id="distance-number" type="number" min="10" max="500" step="1" value="50" aria-label="Travel radius in miles" /> <span>miles</span></span></div>
+            <input id="distance-input" type="range" min="10" max="500" step="1" value="50" aria-label="Maximum travel distance in miles" />
+            <div class="range-labels"><span>10 mi</span><span>250 mi</span><span>500 mi</span></div>
+          </div>
+          <fieldset class="filter-group">
+            <legend>Weekends</legend>
+            <p class="filter-hint">Pick one or more. Numbers are events in your radius.</p>
+            <div class="chip-row" id="weekend-chips"></div>
+          </fieldset>
+          <fieldset class="filter-group">
+            <legend>Skip days</legend>
+            <p class="filter-hint">Tap a day you can’t play.</p>
+            <div class="chip-row" id="day-chips"></div>
+          </fieldset>
+          <button type="button" class="show-results" id="show-results">Show events</button>
         </div>
       </section>
 

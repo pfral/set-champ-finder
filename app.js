@@ -34,11 +34,15 @@ const state = {
   view: 'list',
   sort: 'date',
   savedOnly: false, // show only events the user has hearted
+  weekends: new Set(), // weekend keys (the Friday's date, YYYY-MM-DD) to show; empty means all dates
+  skipDays: new Set(), // 'fri', 'sat' or 'sun' to leave out
+  filtersOpen: false,
   page: 1,
   selected: null,
   loading: true,
   error: null,
   lastUpdated: null,
+  nearby: [], // in radius, before the weekend filter (for the weekend counts)
   filtered: [],
 };
 
@@ -103,11 +107,54 @@ function zoomForRadius(radius) {
 // Event data
 // ---------------------------------------------------------------------------
 
+// Set Championships run on Fridays, Saturdays and Sundays, so dates are
+// filtered by weekend (Friday to Sunday) and by day of the week.
+const EVENT_DAYS = ['fri', 'sat', 'sun'];
+const DAY_NAMES = { fri: 'Fri', sat: 'Sat', sun: 'Sun' };
+const DAY_PLURALS = { fri: 'Fridays', sat: 'Saturdays', sun: 'Sundays' };
+const MAX_SKIPPED_DAYS = EVENT_DAYS.length - 1; // always leave at least one day
+const WEEKEND_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+// The event's calendar date and weekday where it takes place, and the weekend it belongs to.
+function localDay(iso, timezone) {
+  const parts = {};
+  try {
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone || undefined,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      weekday: 'short',
+    })
+      .formatToParts(new Date(iso))
+      .forEach((part) => (parts[part.type] = part.value));
+  } catch {
+    return { day: null, weekend: null }; // unknown time zone or bad date
+  }
+  const day = parts.weekday.slice(0, 3).toLowerCase();
+  const offset = EVENT_DAYS.indexOf(day); // days since Friday, or -1 on other days
+  if (offset < 0) return { day: day, weekend: null };
+  const friday = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) - offset));
+  return { day: day, weekend: friday.toISOString().slice(0, 10) };
+}
+
+// "Jan 8–10", or "Apr 30–May 2" across months, from a weekend's Friday.
+function weekendLabel(key) {
+  const friday = new Date(key + 'T00:00:00Z');
+  const sunday = new Date(friday.getTime() + 2 * 24 * 60 * 60 * 1000);
+  const month = (date) => date.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+  const end = (month(sunday) === month(friday) ? '' : month(sunday) + ' ') + sunday.getUTCDate();
+  return month(friday) + ' ' + friday.getUTCDate() + '–' + end;
+}
+
 // Adds the display fields the page needs to a snapshot event.
 function prepareEvent(event) {
   const registered = event.registered ?? 0;
+  const local = localDay(event.date, event.timezone);
   return {
     ...event,
+    day: local.day,
+    weekend: local.weekend,
     fee: formatFee(event.costCents, event.currency),
     spots: event.capacity ? registered + ' / ' + event.capacity + ' spots' : registered + ' registered',
     playHub: PLAY_HUB + '/events/' + event.id,
@@ -130,6 +177,9 @@ async function loadEvents() {
       .map(prepareEvent);
     state.lastUpdated = snapshot.generatedAt ? new Date(snapshot.generatedAt) : null;
     state.loading = false;
+    // A link may name weekends that have since passed; drop those.
+    const available = new Set(availableWeekends());
+    state.weekends.forEach((key) => available.has(key) || state.weekends.delete(key));
     refresh();
   } catch (error) {
     state.loading = false;
@@ -138,12 +188,31 @@ async function loadEvents() {
   }
 }
 
-// Recomputes distances, applies the radius and saved filters and sort, then renders.
-function refresh() {
-  state.filtered = events
+// Every weekend with upcoming events anywhere, soonest first. Weekends drop
+// off once their last event has started (see STARTED_GRACE_MS).
+function availableWeekends() {
+  return [...new Set(events.map((event) => event.weekend).filter(Boolean))].sort();
+}
+
+// Events within the radius that pass every filter except the weekend choice.
+// The weekend buttons count from this, so each count matches what tapping it shows.
+function eventsBeforeWeekendFilter() {
+  return events
     .map((event) => ({ ...event, distance: distanceMiles(state.origin, event) }))
     .filter((event) => event.distance <= state.radius)
     .filter((event) => !state.savedOnly || savedEvents.has(event.id))
+    .filter((event) => !state.skipDays.has(event.day));
+}
+
+function hasDateFilters() {
+  return state.weekends.size > 0 || state.skipDays.size > 0;
+}
+
+// Recomputes distances, applies the radius, saved and date filters and sort, then renders.
+function refresh() {
+  state.nearby = eventsBeforeWeekendFilter();
+  state.filtered = state.nearby
+    .filter((event) => !state.weekends.size || state.weekends.has(event.weekend))
     .sort((a, b) => (state.sort === 'date' ? new Date(a.date) - new Date(b.date) : a.distance - b.distance));
   state.page = Math.min(state.page, Math.max(1, Math.ceil(state.filtered.length / LIST_PAGE_SIZE)));
   if (!state.filtered.some((event) => event.id === state.selected)) state.selected = null;
@@ -158,6 +227,7 @@ function refresh() {
 function render() {
   renderSummary();
   renderRadius();
+  renderFilters();
   renderStatus();
 
   const layout = $('#results-layout');
@@ -179,11 +249,15 @@ function render() {
     heading = 'No saved events in this radius';
     message = 'Tap ♡ on an event to save it. Saved events outside your travel radius are not shown.';
     action = 'Show all events ';
+  } else if (hasDateFilters()) {
+    heading = 'No championships on these dates';
+    message = 'Try more weekends, fewer skipped days, or a wider travel radius.';
+    action = 'Clear date filters ';
   }
   empty.querySelector('h3').textContent = heading;
   empty.querySelector('p').textContent = message;
   const emptyAction = $('#expand-radius');
-  emptyAction.hidden = !state.error && !state.savedOnly && state.radius >= MAX_RADIUS;
+  emptyAction.hidden = !state.error && !state.savedOnly && !hasDateFilters() && state.radius >= MAX_RADIUS;
   emptyAction.firstChild.textContent = action;
 
   renderList();
@@ -196,7 +270,8 @@ function renderSummary() {
   $('#results-count').innerHTML = state.loading
     ? 'Loading Set Championships…'
     : '<strong>' + count + ' ' + noun + '</strong> within ' +
-      state.radius + ' miles of ' + escapeText(state.origin.label);
+      state.radius + ' miles of ' + escapeText(state.origin.label) +
+      (hasDateFilters() ? ', with date filters' : '');
   renderSavedToggle();
   const mapLocation = $('#map-location')?.lastElementChild;
   if (mapLocation) mapLocation.textContent = state.origin.label;
@@ -222,6 +297,128 @@ function renderRadius() {
   range.value = state.radius;
   range.style.background =
     'linear-gradient(to right,var(--green) 0%,var(--green) ' + pct + '%,#e0e2d9 ' + pct + '%,#e0e2d9 100%)';
+}
+
+// The filter panel's weekend and day buttons, the summary chips under the
+// search box, the Filters badge, and whether the panel is open.
+function renderFilters() {
+  // Rebuilding the buttons would drop keyboard focus; note it to put it back.
+  const focusedKey = document.activeElement?.dataset?.focusKey;
+
+  const weekendCounts = new Map();
+  state.nearby.forEach((event) => weekendCounts.set(event.weekend, (weekendCounts.get(event.weekend) || 0) + 1));
+  $('#weekend-chips').replaceChildren(
+    createFilterChip('All dates', 'weekend:all', state.weekends.size === 0, null, () => {
+      state.weekends.clear();
+      applyFilters();
+    }),
+    ...availableWeekends().map((key) => {
+      const count = weekendCounts.get(key) || 0;
+      const label = weekendLabel(key);
+      return createFilterChip(label, 'weekend:' + key, state.weekends.has(key), count, () => {
+        if (state.weekends.has(key)) state.weekends.delete(key);
+        else state.weekends.add(key);
+        applyFilters();
+      }, label + ', ' + count + (count === 1 ? ' event' : ' events'));
+    })
+  );
+
+  $('#day-chips').replaceChildren(
+    ...EVENT_DAYS.map((day) => {
+      const skipped = state.skipDays.has(day);
+      const chip = createFilterChip(DAY_NAMES[day], 'day:' + day, skipped, null, () => {
+        if (skipped) state.skipDays.delete(day);
+        else if (state.skipDays.size < MAX_SKIPPED_DAYS) state.skipDays.add(day);
+        else return; // at least one day stays on
+        applyFilters();
+      }, 'Skip ' + DAY_PLURALS[day]);
+      chip.classList.add('skip-chip');
+      return chip;
+    })
+  );
+
+  renderFilterSummary();
+
+  const active = (state.weekends.size ? 1 : 0) + (state.skipDays.size ? 1 : 0);
+  const badge = $('#filters-badge');
+  badge.hidden = active === 0;
+  badge.textContent = active;
+  const filtersButton = $('#filters-button');
+  filtersButton.setAttribute('aria-expanded', String(state.filtersOpen));
+  filtersButton.setAttribute('aria-label', 'Filters' + (active ? ', ' + active + ' on besides radius' : ''));
+  filtersButton.classList.toggle('open', state.filtersOpen);
+  $('#filters-panel').hidden = !state.filtersOpen;
+  $('#filters-backdrop').hidden = !state.filtersOpen;
+  document.body.classList.toggle('filters-open', state.filtersOpen);
+  const count = state.filtered.length;
+  $('#show-results').textContent = state.loading ? 'Show events' : 'Show ' + count + (count === 1 ? ' event' : ' events');
+
+  if (focusedKey) document.querySelector('[data-focus-key="' + focusedKey + '"]')?.focus();
+}
+
+function createFilterChip(label, focusKey, pressed, count, onClick, ariaLabel) {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'filter-chip';
+  chip.dataset.focusKey = focusKey;
+  chip.setAttribute('aria-pressed', String(pressed));
+  if (ariaLabel) chip.setAttribute('aria-label', ariaLabel);
+  chip.textContent = label;
+  if (count !== null) {
+    const number = document.createElement('span');
+    number.className = 'chip-count';
+    number.textContent = '(' + count + ')';
+    chip.append(' ', number);
+  }
+  chip.addEventListener('click', onClick);
+  return chip;
+}
+
+// Chips under the search box showing what's set. Tapping one opens or closes
+// the filter panel; × removes that filter.
+function renderFilterSummary() {
+  const chips = [summaryChip(state.radius + ' mi radius', 'summary:radius')];
+  if (state.weekends.size) {
+    const keys = [...state.weekends].sort();
+    const label = keys.length <= 2 ? keys.map(weekendLabel).join(', ') : keys.length + ' weekends';
+    chips.push(summaryChip(label, 'summary:weekends', 'Remove weekend filter', () => state.weekends.clear()));
+  }
+  if (state.skipDays.size) {
+    const label = 'No ' + EVENT_DAYS.filter((day) => state.skipDays.has(day)).map((day) => DAY_NAMES[day]).join(', ');
+    chips.push(summaryChip(label, 'summary:days', 'Remove skipped days', () => state.skipDays.clear()));
+  }
+  $('#filter-chips').replaceChildren(...chips);
+}
+
+function summaryChip(label, focusKey, removeLabel, onRemove) {
+  const chip = document.createElement('span');
+  chip.className = 'summary-chip' + (state.filtersOpen ? ' open' : '');
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'summary-toggle';
+  toggle.dataset.focusKey = focusKey;
+  toggle.setAttribute('aria-expanded', String(state.filtersOpen));
+  toggle.setAttribute('aria-controls', 'filters-panel');
+  toggle.innerHTML =
+    escapeText(label) +
+    '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    (state.filtersOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"></path></svg>';
+  toggle.addEventListener('click', () => setFiltersOpen(!state.filtersOpen));
+  chip.append(toggle);
+  if (onRemove) {
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'summary-remove';
+    remove.setAttribute('aria-label', removeLabel);
+    remove.textContent = '×';
+    remove.addEventListener('click', () => {
+      onRemove();
+      applyFilters();
+      $('#filters-button').focus(); // this chip is gone now
+    });
+    chip.append(remove);
+  }
+  return chip;
 }
 
 function renderStatus() {
@@ -779,6 +976,44 @@ function setSavedOnly(savedOnly) {
 
 $('#saved-toggle').addEventListener('click', () => setSavedOnly(!state.savedOnly));
 
+// --- Filter panel ---
+// On computers it opens under the search box; on phones (see styles.css) it
+// slides up from the bottom of the screen over the results.
+
+const phoneLayout = window.matchMedia('(max-width: 620px)');
+
+function applyFilters() {
+  state.page = 1;
+  refresh();
+}
+
+function setFiltersOpen(open) {
+  if (state.filtersOpen === open) return;
+  state.filtersOpen = open;
+  render();
+  if (!phoneLayout.matches) return;
+  // On phones the sheet covers the page: move focus into it, and back out after.
+  if (open) $('#filters-title').focus();
+  else $('#filters-button').focus();
+}
+
+$('#filters-button').addEventListener('click', () => setFiltersOpen(!state.filtersOpen));
+$('#filters-backdrop').addEventListener('click', () => setFiltersOpen(false));
+$('#show-results').addEventListener('click', () => {
+  setFiltersOpen(false);
+  $('#events').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && state.filtersOpen && phoneLayout.matches && !suggest.items.length) setFiltersOpen(false);
+});
+
+$('#reset-filters').addEventListener('click', () => {
+  state.weekends.clear();
+  state.skipDays.clear();
+  state.radius = DEFAULT_SEARCH.radius;
+  applyFilters();
+});
+
 $('#sort-select').addEventListener('change', (event) => {
   state.sort = event.target.value;
   state.page = 1;
@@ -801,7 +1036,8 @@ $('#zoom-in').addEventListener('click', () => map?.zoomIn());
 $('#zoom-out').addEventListener('click', () => map?.zoomOut());
 $('#recenter').addEventListener('click', centerOnOrigin);
 
-// Retries after a load error, leaves saved-only view, or widens the search to the maximum radius.
+// Retries after a load error, leaves saved-only view, clears the date filters,
+// or widens the search to the maximum radius.
 $('#expand-radius').addEventListener('click', () => {
   if (state.error) {
     loadEvents();
@@ -809,6 +1045,12 @@ $('#expand-radius').addEventListener('click', () => {
   }
   if (state.savedOnly) {
     setSavedOnly(false);
+    return;
+  }
+  if (hasDateFilters()) {
+    state.weekends.clear();
+    state.skipDays.clear();
+    applyFilters();
     return;
   }
   setRadius(MAX_RADIUS);
@@ -846,6 +1088,15 @@ function readSearchFromUrl() {
   if (radius !== null) state.radius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, Math.round(radius)));
   if (SORTS.includes(params.get('sort'))) state.sort = params.get('sort');
   $('#sort-select').value = state.sort;
+  // Weekends that have passed are dropped once the events load.
+  (params.get('wk') || '')
+    .split(',')
+    .filter((key) => WEEKEND_KEY.test(key) && !Number.isNaN(Date.parse(key)))
+    .forEach((key) => state.weekends.add(key));
+  [...new Set((params.get('skip') || '').split(','))]
+    .filter((day) => EVENT_DAYS.includes(day))
+    .slice(0, MAX_SKIPPED_DAYS)
+    .forEach((day) => state.skipDays.add(day));
 }
 
 // The link for the current search. Coordinates are rounded to about 1 km so a
@@ -860,6 +1111,8 @@ function searchUrl() {
   params.set('lon', state.origin.lon.toFixed(2));
   params.set('r', String(state.radius));
   params.set('sort', state.sort);
+  if (state.weekends.size) params.set('wk', [...state.weekends].sort().join(','));
+  if (state.skipDays.size) params.set('skip', EVENT_DAYS.filter((day) => state.skipDays.has(day)).join(','));
   return url;
 }
 
@@ -870,7 +1123,8 @@ function isDefaultSearch() {
     state.origin.lon === origin.lon &&
     state.origin.label === origin.label &&
     state.radius === DEFAULT_SEARCH.radius &&
-    state.sort === DEFAULT_SEARCH.sort
+    state.sort === DEFAULT_SEARCH.sort &&
+    !hasDateFilters()
   );
 }
 

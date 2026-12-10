@@ -6,8 +6,8 @@ Planned improvements to Set Champ Finder, most important first within each secti
 
 - [ ] **High priority, waiting on Play Hub: list LQ Set Championships too.** Once Ravensburger Play Hub (RPH) settles how Local Qualifier (LQ) Set Championships appear there, show them alongside regular Set Championships, clearly labelled, with a way to show one type, the other, or both (in the list, on the map and in shareable links).
   - To check when RPH is ready: whether LQs come through the same "Drivable Set Championships" quick filter that `scripts/fetch-events.mjs` uses, or need a separate filter or event type; and which field tells the two apart.
-- [ ] **Date filter.** Narrow the list to "This weekend", "Next 7 days", "Next 30 days" or "Next 3 months" (default: any date). Kept in shareable links; the empty state offers "Show any date".
-  - To decide: a dropdown next to the sort menu, or a row of buttons? Does "this weekend" include Friday?
+  - How LQs work: same season window and Friday–Sunday days as regular Set Championships, but different prizing, and only stores Ravensburger selects can run one. So there will be far fewer LQs.
+  - Design notes: an event-type control (Regular / LQ / Both) that combines with the date filter. An "LQ" badge on cards and map pins, explaining that it's a Local Qualifier with different prizing (show prize details if Play Hub provides them). When "LQ only" finds nothing nearby, suggest a wider radius.
 - [ ] **"Spots open only" filter and spots-left badges.** Show "4 spots left" or "Full" on each card, and a filter to hide full events. Uses the registration and capacity data already in the snapshot.
 - [ ] **Add to calendar.** A button on each event that downloads a calendar file (works with Google, Apple and Outlook) with the venue, start time in the event's time zone, and the Play Hub link.
 - [ ] **Directions.** A link on each card and map popup that opens the venue in Google or Apple Maps.
@@ -32,6 +32,8 @@ Planned improvements to Set Champ Finder, most important first within each secti
 - [ ] **Driving time instead of straight-line distance.** Needs a routing service; only if players ask for it.
 
 ## Done
+
+- [x] **Filters panel with weekend and skip-day filters** — Dec 10, 2026. One Filters button holds the travel radius, weekend buttons (several can be picked, built from the event data) and Skip days; chips under the search box show what's set and open or close the panel. A bottom sheet on phones. Larger, darker text in the search area.
 
 - [x] **Shareable links and Share button** — Dec 10, 2026
 - [x] **Keep the scheduled data refresh from switching itself off** (weekly keepalive) — Dec 9, 2026. Failed-run emails depend on GitHub notification settings.
