@@ -574,6 +574,16 @@ main {
   color: white;
 }
 
+.share-button svg {
+  color: #8a938b;
+}
+
+.share-button.show-status {
+  border-color: #b9d3c0;
+  background: #edf5ef;
+  color: #3f7552;
+}
+
 .sort-wrap {
   position: relative;
 }
@@ -1197,6 +1207,30 @@ footer {
   .view-and-sort {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Icon only on phones, except while it reports "Link copied". */
+  .share-button:not(.show-status) .share-label {
+    display: none;
+  }
+
+  .share-button {
+    padding: 6px 10px;
+  }
+
+  .sort-wrap select {
+    padding-left: 0;
+    padding-right: 18px;
+  }
+
+  .select-chevron {
+    right: 2px;
+  }
+
+  .view-button {
+    padding: 7px 6px;
   }
 
   .results-meta {
@@ -1484,4 +1518,28 @@ footer {
 
 .distance-control .distance-value input::-webkit-inner-spin-button {
   cursor: pointer;
+}
+
+/* Narrow phones: keep the results toolbar on one line. The saved count and the
+   view icons stay visible; the words remain available to screen readers. */
+@media (max-width: 400px) {
+  .saved-label {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .view-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .view-button span[aria-hidden] {
+    font-size: 13px;
+  }
 }

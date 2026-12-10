@@ -147,6 +147,7 @@ function refresh() {
     .sort((a, b) => (state.sort === 'date' ? new Date(a.date) - new Date(b.date) : a.distance - b.distance));
   state.page = Math.min(state.page, Math.max(1, Math.ceil(state.filtered.length / LIST_PAGE_SIZE)));
   if (!state.filtered.some((event) => event.id === state.selected)) state.selected = null;
+  syncUrl();
   render();
 }
 
@@ -742,7 +743,7 @@ locateButton.addEventListener('click', async () => {
     // About 100 m precision is plenty for a radius search, and shares less with the lookup service.
     const lat = Math.round(position.coords.latitude * 1000) / 1000;
     const lon = Math.round(position.coords.longitude * 1000) / 1000;
-    const label = (await reverseGeocode(lat, lon)) || 'Your location';
+    const label = (await reverseGeocode(lat, lon)) || DEVICE_LABEL;
     addressInput.value = label;
     await applyOrigin({ lat: lat, lon: lon, label: label });
   } catch (error) {
@@ -813,9 +814,143 @@ $('#expand-radius').addEventListener('click', () => {
   setRadius(MAX_RADIUS);
 });
 
+// --- Shareable links ---
+// The page address holds the search (location, radius, sort), so refreshing,
+// bookmarking and copying the address all keep it. The saved-only view stays
+// out: saved events live on this device only.
+
+const DEFAULT_SEARCH = { origin: { ...state.origin }, radius: state.radius, sort: state.sort };
+const SORTS = ['date', 'distance'];
+const DEVICE_LABEL = 'Your location'; // label "Near me" uses when the town can't be named
+const SHARED_LABEL = 'Shared location';
+
+// Reads a number from the address, or null if it's missing or not a number.
+function numberParam(params, name) {
+  const value = params.get(name);
+  if (value === null || value.trim() === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+// Applies a search from the page address, ignoring anything invalid.
+function readSearchFromUrl() {
+  const params = new URLSearchParams(location.search);
+  const lat = numberParam(params, 'lat');
+  const lon = numberParam(params, 'lon');
+  if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+    const label = (params.get('loc') || '').trim().slice(0, 80) || SHARED_LABEL;
+    state.origin = { lat: lat, lon: lon, label: label };
+    addressInput.value = label;
+  }
+  const radius = numberParam(params, 'r');
+  if (radius !== null) state.radius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, Math.round(radius)));
+  if (SORTS.includes(params.get('sort'))) state.sort = params.get('sort');
+  $('#sort-select').value = state.sort;
+}
+
+// The link for the current search. Coordinates are rounded to about 1 km so a
+// "Near me" search never shares a precise home location.
+function searchUrl() {
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = '';
+  const params = url.searchParams;
+  if (state.origin.label !== DEVICE_LABEL) params.set('loc', state.origin.label);
+  params.set('lat', state.origin.lat.toFixed(2));
+  params.set('lon', state.origin.lon.toFixed(2));
+  params.set('r', String(state.radius));
+  params.set('sort', state.sort);
+  return url;
+}
+
+function isDefaultSearch() {
+  const origin = DEFAULT_SEARCH.origin;
+  return (
+    state.origin.lat === origin.lat &&
+    state.origin.lon === origin.lon &&
+    state.origin.label === origin.label &&
+    state.radius === DEFAULT_SEARCH.radius &&
+    state.sort === DEFAULT_SEARCH.sort
+  );
+}
+
+// Keeps the address in step with the search. Replaces the history entry rather
+// than adding one, so the back button isn't filled with every slider move.
+function syncUrl() {
+  let url = searchUrl();
+  if (isDefaultSearch()) {
+    url = new URL(location.href);
+    url.search = '';
+  }
+  if (url.href !== location.href) history.replaceState(null, '', url);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers, or clipboard access refused: fall back to a hidden text box.
+    const box = document.createElement('textarea');
+    box.value = text;
+    box.setAttribute('readonly', '');
+    box.style.position = 'fixed';
+    box.style.opacity = '0';
+    document.body.append(box);
+    box.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    }
+    box.remove();
+    return copied;
+  }
+}
+
+const shareButton = $('#share-button');
+let shareResetTimer = null;
+
+// Briefly shows the outcome on the button and announces it to screen readers.
+function showShareStatus(message) {
+  const label = shareButton.querySelector('.share-label');
+  label.textContent = message;
+  shareButton.classList.add('show-status');
+  $('#share-status').textContent = message;
+  clearTimeout(shareResetTimer);
+  shareResetTimer = setTimeout(() => {
+    label.textContent = 'Share';
+    shareButton.classList.remove('show-status');
+    $('#share-status').textContent = '';
+  }, 2500);
+}
+
+// Phones get the system share menu; computers copy the link.
+async function shareResults() {
+  const url = searchUrl().href;
+  const place = state.origin.label === DEVICE_LABEL ? 'a shared location' : state.origin.label;
+  const text = 'Set Championships within ' + state.radius + ' miles of ' + place;
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.share) {
+    try {
+      await navigator.share({ title: 'Set Champ Finder', text: text, url: url });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return; // the user closed the share menu
+    }
+  }
+  const copied = await copyText(url);
+  shareButton.focus(); // the copy fallback moves focus to a temporary text box
+  showShareStatus(copied ? 'Link copied' : 'Copy failed');
+}
+
+shareButton.addEventListener('click', shareResults);
+
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
 
+readSearchFromUrl();
 initializeMap();
 loadEvents();

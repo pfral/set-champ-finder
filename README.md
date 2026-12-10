@@ -37,6 +37,14 @@ The script uses the undocumented Play Hub events endpoint with the community-map
 
 GitHub turns off scheduled workflows in public repositories after 60 days with no commits. To prevent that, a keepalive job in the same workflow re-enables it every Monday, which restarts the 60-day clock. If listings stop updating anyway, re-enable the workflow from the Actions tab. Failed runs are emailed to the account that last changed the schedule, if GitHub Actions notifications are turned on in your GitHub notification settings.
 
+## Shareable links
+
+The page address holds the current search, for example `?loc=Chicago%2C+IL&lat=41.88&lon=-87.63&r=120&sort=distance`, so refreshing, bookmarking and copying the address keep it. The address is updated in place, so the back button isn't filled with every change. The **Share** button opens the system share menu on phones and copies the link on computers.
+
+- Coordinates in links are rounded to two decimals (about 1 km), so a "Near me" search never shares a precise location. If "Near me" couldn't name the town, the link leaves the label out and shows "Shared location".
+- The Saved view isn't included: saved events are stored on each device only.
+- Values from a link are checked: invalid ones are ignored, and the radius is clamped to 10–500 miles. The default search (Boston, 50 miles, soonest first) keeps a clean address.
+
 ## Location and map services
 
 - US ZIP codes (`02134` or `02134-1234`) are looked up with the free Zippopotam.us API, which covers every ZIP. If it's unreachable, the page falls back to Photon and takes its US result.
