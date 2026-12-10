@@ -25,7 +25,7 @@ Address geocoding and map tiles require an internet connection.
 - `styles.css`: all styles, including responsive and Leaflet map overrides
 - `scripts/fetch-events.mjs`: fetches every upcoming Set Championship from Play Hub into `events.json`
 - `.github/workflows/deploy.yml`: refreshes the snapshot and publishes to GitHub Pages
-- `art/intro-many-stops.svg`: the intro illustration; unused alternatives are in `art/alternates/`
+- `art/intro-many-stops.svg` and `art/intro-many-stops-dark.svg`: the intro illustration in light and dark mode; unused alternatives are in `art/alternates/`
 - `ROADMAP.md`: planned improvements in priority order, and what's done. It isn't published with the site.
 
 ## Event data
@@ -63,6 +63,12 @@ The page address holds the current search, for example `?loc=Chicago%2C+IL&lat=4
 - The last search (location, radius, sort, weekends and skipped days) is kept in the browser's local storage on that device, so a returning visitor opens to their own area. Nothing is sent anywhere.
 - A link with a search in it wins over the remembered search. Opening someone else's link doesn't replace the remembered search until the visitor changes something themselves.
 - A "Near me" search is remembered with coordinates rounded to about 1 km, the same as in links.
+
+## Light and dark mode
+
+- All colours are named theme colours at the top of `styles.css`: light values under `:root`, dark values under `:root[data-theme='dark']`. Change a colour there rather than in individual rules.
+- A small script in the `<head>` of `index.html` sets `data-theme` before the page draws, so there's no flash: the visitor's choice if they used the header toggle (kept in local storage as `setchamp-theme`), otherwise the device's light/dark setting. `app.js` handles the toggle and follows the device changing while the page is open.
+- In dark mode the OpenStreetMap tiles are darkened with a CSS filter (`--map-tiles`), and the dark version of the intro illustration is shown.
 
 ## Location and map services
 

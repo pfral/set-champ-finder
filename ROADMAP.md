@@ -14,7 +14,6 @@ Planned improvements to Set Champ Finder, most important first within each secti
 
 ## Before promoting the site
 
-- [ ] **Check and improve text size and visibility on phones.** Several labels are very small: buttons and menus use 10px text, and the data note drops to 8px on narrow screens. Check on real phones, raise the smallest sizes, and check colour contrast.
 - [ ] **Preview card for shared links.** Open Graph title, description and image so links look finished in Discord, iMessage and Facebook, plus a browser tab icon.
 - [ ] **Visitor counts.** Free, cookie-free analytics (GoatCounter or similar), to see whether people use the site and which features matter.
 - [ ] **Pick the final intro illustration.** The current one was chosen "for now"; alternates are in `art/alternates/`.
@@ -25,13 +24,14 @@ Planned improvements to Set Champ Finder, most important first within each secti
 - [ ] **Group the list by date.** Headings like "This Saturday, Dec 13" to make the list easier to scan.
 - [ ] **Group map pins when zoomed out** (marker clustering), for wide searches around big cities.
 - [ ] **Better support outside the US.** A miles/km toggle; ZIP lookup is US-only.
-- [ ] **Colour scheme and dark mode.** Look into a different colour palette, and a dark mode that follows the device's light/dark setting, possibly with a toggle to override it.
 - [ ] **Searchable roster for each event.** See who's registered, and search by player name. First check whether Play Hub makes registration lists available, and whether showing players' names on another site is appropriate.
 - [ ] **Mark new events** added since the player's last visit.
 - [ ] **Driving time instead of straight-line distance.** Needs a routing service; only if players ask for it.
 
 ## Done
 
+- [x] **Dark mode** — Dec 10, 2026. Kept the Forest colours (after comparing three palettes) and added a dark version. It follows the device's light/dark setting, and a sun/moon button in the header overrides it, remembered on the device. The map tiles and intro illustration darken to match. All colours now live in named theme colours at the top of `styles.css`.
+- [x] **Larger, clearer text on phones** — Dec 10, 2026. No text below 11px (it went down to 8px), darker grey text throughout, and card titles, venues and details wrap on phones and tablets instead of being cut off. The phone toolbar fits on one line and the map popup fits the screen.
 - [x] **No default city, and remember the last search** — Dec 10, 2026. First visits start with an empty search box, a prompt, and a zoomed-out US map with no pins; returning visitors open to their last search, stored only on their device.
 
 - [x] **Filters panel with weekend and skip-day filters** — Dec 10, 2026. One Filters button holds the travel radius, weekend buttons (several can be picked, built from the event data) and Skip days; chips under the search box show what's set and open or close the panel. A bottom sheet on phones. Larger, darker text in the search area.

@@ -305,7 +305,7 @@ function renderRadius() {
   $('#distance-number').value = state.radius;
   range.value = state.radius;
   range.style.background =
-    'linear-gradient(to right,var(--green) 0%,var(--green) ' + pct + '%,#e0e2d9 ' + pct + '%,#e0e2d9 100%)';
+    'linear-gradient(to right,var(--green) 0%,var(--green) ' + pct + '%,var(--tint) ' + pct + '%,var(--tint) 100%)';
 }
 
 // The filter panel's weekend and day buttons, the summary chips under the
@@ -494,7 +494,10 @@ function createEventCard(event) {
       '<h3>' + escapeText(event.title) + '</h3>' +
       '<p class="event-venue"><span>⌖</span>' + escapeText(event.venue) + ' · ' + escapeText(event.city) + '</p>' +
       '<div class="card-bottom">' +
-        '<span class="event-detail">' + date.full + ' · ' + date.time + ' · ' + escapeText(event.fee) + ' · ' + escapeText(event.spots) + '</span>' +
+        // Each part keeps its spaces non-breaking, so lines wrap only between parts.
+        '<span class="event-detail">' +
+          [date.full, date.time, event.fee, event.spots].map((part) => escapeText(part).replace(/ /g, '&nbsp;')).join(' · ') +
+        '</span>' +
         '<span class="event-distance">' + Math.round(event.distance) + ' mi</span>' +
       '</div>' +
     '</div>' +
@@ -626,7 +629,8 @@ function updateMap() {
       '<strong>' + escapeText(event.title) + '</strong><br>' +
       escapeText(event.venue) + ' · ' + escapeText(event.city) + '<br>' +
       date.full + ' · ' + date.time + ' · ' + Math.round(event.distance) + ' mi away' +
-      '<a href="' + event.playHub + '" target="_blank" rel="noreferrer">Check event details on Play Hub ↗</a>'
+      '<a href="' + event.playHub + '" target="_blank" rel="noreferrer">Check event details on Play Hub ↗</a>',
+      { maxWidth: 250 } // narrow enough to fit a phone-width map
     );
     marker.on('click', () => selectEvent(event.id));
     eventMarkers.set(event.id, marker);
@@ -1300,6 +1304,52 @@ async function shareResults() {
 }
 
 shareButton.addEventListener('click', shareResults);
+
+// ---------------------------------------------------------------------------
+// Light and dark mode
+// ---------------------------------------------------------------------------
+// The script in index.html sets the theme before the page draws. The page
+// follows the device's setting until the visitor uses the toggle; their choice
+// is then kept on this device.
+
+const THEME_KEY = 'setchamp-theme';
+const THEME_BACKGROUNDS = { light: '#f6f5f0', dark: '#111a17' }; // browser bar colour on phones
+const deviceDark = window.matchMedia('(prefers-color-scheme: dark)');
+const themeToggle = $('#theme-toggle');
+
+function chosenTheme() {
+  try {
+    const theme = localStorage.getItem(THEME_KEY);
+    return theme === 'light' || theme === 'dark' ? theme : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', THEME_BACKGROUNDS[theme]);
+  const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  themeToggle.setAttribute('aria-label', label);
+  themeToggle.title = label;
+}
+
+themeToggle.addEventListener('click', () => {
+  const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Storage blocked: the switch still works until the page is closed.
+  }
+  applyTheme(theme);
+});
+
+// Follow the device switching between light and dark, unless the visitor chose.
+deviceDark.addEventListener('change', (event) => {
+  if (!chosenTheme()) applyTheme(event.matches ? 'dark' : 'light');
+});
+
+applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 
 // ---------------------------------------------------------------------------
 // Start

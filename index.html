@@ -4,6 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f6f5f0" />
+    <script>
+      // Picks light or dark before the page draws, so it doesn't flash: the
+      // visitor's choice from the header toggle if they made one, otherwise
+      // the device's setting. app.js handles the toggle.
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('setchamp-theme'); } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
     <meta name="description" content="Find Disney Lorcana Set Championships near you." />
     <title>Set Champ Finder — Find your next championship</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,7 +35,13 @@
         <a class="nav-active" href="#events">Find events</a>
         <a href="https://tcg.ravensburgerplay.com/events" target="_blank" rel="noreferrer">Play Hub <span class="external">↗</span></a>
       </nav>
-      <a class="about-link" href="#about">About this finder <span aria-hidden="true">↗</span></a>
+      <div class="header-actions">
+        <a class="about-link" href="#about">About this finder <span aria-hidden="true">↗</span></a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"></path></svg>
+        </button>
+      </div>
     </header>
 
     <main id="top">
@@ -33,7 +52,8 @@
           <p>One place for every local challenge. Find an event, make the trip, and bring your best deck.</p>
         </div>
         <div class="intro-art">
-          <img class="intro-illustration" src="art/intro-many-stops.svg" alt="" width="410" height="240" />
+          <img class="intro-illustration light-only" src="art/intro-many-stops.svg" alt="" width="410" height="240" />
+          <img class="intro-illustration dark-only" src="art/intro-many-stops-dark.svg" alt="" width="410" height="240" />
         </div>
       </section>
 
