@@ -5,7 +5,7 @@
 //
 // Play Hub only allows browsers on its own site to call its API, so the public
 // site can't fetch it directly. This runs on a schedule in GitHub Actions instead:
-// a fixed ~30 requests per run, however many people visit the site.
+// about 24 requests every 30 minutes, however many people visit the site.
 
 import { writeFile } from 'node:fs/promises';
 

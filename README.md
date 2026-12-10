@@ -29,9 +29,9 @@ Address geocoding and map tiles require an internet connection.
 
 ## Event data
 
-Play Hub's API only allows browsers on Ravensburger's own site to read it, so the page can't query it directly. Instead, a GitHub Action runs `scripts/fetch-events.mjs` every 3 hours (and on every push to `main`). The script fetches all upcoming Set Championships worldwide, a few dozen requests per run, and publishes them with the site as `events.json`. The page loads that file once and filters it by distance in the browser.
+Play Hub's API only allows browsers on Ravensburger's own site to read it, so the page can't query it directly. Instead, a GitHub Action runs `scripts/fetch-events.mjs` every 30 minutes (and on every push to `main`). The script fetches all upcoming Set Championships worldwide, a few dozen requests per run, and publishes them with the site as `events.json`. The page loads that file once and filters it by distance in the browser.
 
-Listings can therefore be up to about 3 hours old; registration counts in particular may lag. To refresh immediately, run the "Deploy site" workflow from the repository's Actions tab. If a run can't fetch a complete snapshot, it fails without deploying, and the previous version stays live.
+Listings are typically 30–45 minutes old: GitHub can start scheduled runs late, and Pages caches files for up to about 10 minutes. Registration counts in particular may lag. Running more often than every 15 minutes gains little for those reasons, and adds load on Play Hub. To refresh immediately, run the "Deploy site" workflow from the repository's Actions tab. If a run can't fetch a complete snapshot, it fails without deploying, and the previous version stays live.
 
 The script uses the undocumented Play Hub events endpoint with the community-mapped "Drivable Set Championships" quick filter. The filter's template ID is looked up at run time, with a fallback to the last known ID. It may need updates if Play Hub changes. This project is not affiliated with or endorsed by Ravensburger.
 

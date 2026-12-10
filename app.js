@@ -4,7 +4,7 @@
 
 // Snapshot of every upcoming Set Championship, written by scripts/fetch-events.mjs.
 // Play Hub blocks browsers on other sites from calling its API, so the page
-// reads this file instead; GitHub Actions refreshes it every few hours.
+// reads this file instead; GitHub Actions refreshes it about every 30 minutes.
 const EVENTS_URL = 'events.json';
 const PLAY_HUB = 'https://tcg.ravensburgerplay.com';
 // Events stay listed this long after they start, in case they're still running.
@@ -235,7 +235,7 @@ function renderStatus() {
         state.lastUpdated.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
       : '';
     note.textContent =
-      'Play Hub listings' + updated + ' · Refreshed every few hours, so spots may have changed. Verify details on Play Hub.';
+      'Play Hub listings' + updated + ' · Refreshed about every 30 minutes, so spots may have changed. Verify details on Play Hub.';
   }
 }
 
