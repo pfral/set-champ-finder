@@ -285,9 +285,56 @@ main {
   cursor: pointer;
 }
 
+/* "Use my location" button at the right end of the search box. */
+.locate-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  margin-right: -6px;
+  padding: 0 9px 0 10px;
+  border: 0;
+  border-left: 1px solid #e5e5dc;
+  background: transparent;
+  color: var(--green);
+  font: 600 11px var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.locate-button:hover:not(:disabled) {
+  background: #edf1e9;
+}
+
+.locate-button:focus-visible {
+  outline: 2px solid #b4c6b7;
+  outline-offset: 1px;
+}
+
+.locate-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.locate-button.locating svg {
+  animation: locate-pulse 1s ease-in-out infinite;
+}
+
+@keyframes locate-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locate-button.locating svg {
+    animation: none;
+  }
+}
+
 .location-form {
   display: grid;
-  grid-template-columns: 1fr 132px;
+  grid-template-columns: minmax(0, 1fr) 132px; /* minmax(0, ...) lets the search box shrink below its natural width */
   column-gap: 9px;
   align-items: end;
 }
@@ -1055,13 +1102,34 @@ footer {
     gap: 18px;
   }
 
+  /* Search box gets the full width; the button drops to its own row. */
   .location-form {
-    grid-template-columns: 1fr 105px;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .location-input-wrap {
+    height: 44px;
+  }
+
+  /* Icon only on phones; the button keeps its aria-label. */
+  .locate-label {
+    display: none;
+  }
+
+  .locate-button {
+    height: 34px;
+    padding: 0 10px;
   }
 
   .search-button {
-    padding: 0 10px;
-    font-size: 10px;
+    order: 1; /* after the error message, so the message sits under the search box */
+    height: 44px;
+    padding: 0 14px;
+  }
+
+  .search-error {
+    margin-top: 0;
   }
 
   .results {

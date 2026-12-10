@@ -443,12 +443,45 @@ function selectEvent(id) {
 // Location search
 // ---------------------------------------------------------------------------
 
+const PHOTON = 'https://photon.komoot.io';
+const US_ZIP = /^(\d{5})(?:-\d{4})?$/; // 02134 or 02134-1234
+
+// Looks up a US ZIP code with Zippopotam, which covers every ZIP.
+// Returns null if the ZIP doesn't exist; throws if the service can't be reached.
+async function geocodeZip(zip) {
+  const response = await fetch('https://api.zippopotam.us/us/' + zip);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('ZIP lookup returned ' + response.status);
+  const place = (await response.json()).places?.[0];
+  if (!place) return null;
+  return {
+    lat: Number(place.latitude),
+    lon: Number(place.longitude),
+    label: place['place name'] + ', ' + place['state abbreviation'] + ' ' + zip,
+  };
+}
+
+// Turns a typed location into coordinates and a short label.
 async function geocode(query) {
-  const response = await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=1', {
-    headers: { Accept: 'application/json' },
-  });
+  const zip = query.match(US_ZIP)?.[1];
+  if (zip) {
+    let result;
+    try {
+      result = await geocodeZip(zip);
+    } catch {
+      result = undefined; // ZIP service unavailable: fall back to Photon below.
+    }
+    if (result) return result;
+    if (result === null) throw new Error('We couldn’t find ZIP code ' + zip + '. Check the number, or try a city and state.');
+  }
+
+  // Photon matches postcodes in every country (10001 is also in Spain),
+  // so for a ZIP ask for several results and take the US one.
+  const url = PHOTON + '/api/?q=' + encodeURIComponent(zip || query) + '&limit=' + (zip ? 10 : 1);
+  const response = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error('Location search is temporarily unavailable.');
-  const feature = (await response.json()).features?.[0];
+  const features = (await response.json()).features || [];
+  const feature = zip ? features.find((item) => item.properties.countrycode === 'US') : features[0];
   if (!feature) throw new Error('We could not find that location. Try a city, state, or ZIP code.');
 
   const [lon, lat] = feature.geometry.coordinates;
@@ -460,6 +493,36 @@ async function geocode(query) {
       .slice(-2)
       .join(', ') || query;
   return { lat: lat, lon: lon, label: label };
+}
+
+// Names the town at a point, like "Boston, MA". Returns null if it can't.
+async function reverseGeocode(lat, lon) {
+  try {
+    const response = await fetch(PHOTON + '/reverse?lat=' + lat + '&lon=' + lon + '&limit=1', {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return null;
+    const place = (await response.json()).features?.[0]?.properties;
+    if (!place) return null;
+    const town = place.city || place.town || place.village || place.locality || place.district || place.county;
+    return [town, place.state].filter(Boolean).join(', ') || null;
+  } catch {
+    return null;
+  }
+}
+
+// Asks the browser for the device's position. Rejects with a message to show the user.
+function getDevicePosition() {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, (error) => {
+      const messages = {
+        1: 'Location access is blocked. Allow it for this site in your browser settings, or type a city or ZIP code.',
+        2: 'Your device couldn’t find its location. Try again, or type a city or ZIP code.',
+        3: 'Finding your location took too long. Try again, or type a city or ZIP code.',
+      };
+      reject(new Error(messages[error.code] || 'Couldn’t get your location. Type a city or ZIP code instead.'));
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -486,6 +549,27 @@ function showSearchError(message) {
   addressInput.setAttribute('aria-invalid', String(Boolean(message)));
 }
 
+// Disables the search controls and shows what's happening on the button.
+function setSearchBusy(busyLabel) {
+  const button = $('.search-button');
+  const locate = $('#locate-button');
+  button.disabled = Boolean(busyLabel);
+  button.querySelector('span').textContent = busyLabel || 'Find events';
+  locate.disabled = Boolean(busyLabel);
+  locate.classList.toggle('locating', busyLabel === 'Locating…');
+}
+
+// Moves the search to a new starting point and shows the events around it.
+async function applyOrigin(origin) {
+  state.origin = origin;
+  state.page = 1;
+  state.selected = null;
+  centerOnOrigin();
+  // Events are already loaded for everywhere; only retry if the first load failed.
+  if (state.error) await loadEvents();
+  else refresh();
+}
+
 $('#search-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const query = addressInput.value.trim();
@@ -495,22 +579,36 @@ $('#search-form').addEventListener('submit', async (event) => {
     return;
   }
   showSearchError('');
-  const button = $('.search-button');
-  button.disabled = true;
-  button.querySelector('span').textContent = 'Searching…';
+  setSearchBusy('Searching…');
   try {
-    state.origin = await geocode(query);
-    state.page = 1;
-    state.selected = null;
-    centerOnOrigin();
-    // Events are already loaded for everywhere; only retry if the first load failed.
-    if (state.error) await loadEvents();
-    else refresh();
+    await applyOrigin(await geocode(query));
   } catch (error) {
     showSearchError(error.message);
   } finally {
-    button.disabled = false;
-    button.querySelector('span').textContent = 'Find events';
+    setSearchBusy(null);
+  }
+});
+
+// "Use my location": only offered where the browser allows it (HTTPS or localhost).
+const locateButton = $('#locate-button');
+if (!('geolocation' in navigator) || !window.isSecureContext) {
+  locateButton.hidden = true;
+}
+locateButton.addEventListener('click', async () => {
+  showSearchError('');
+  setSearchBusy('Locating…');
+  try {
+    const position = await getDevicePosition();
+    // About 100 m precision is plenty for a radius search, and shares less with the lookup service.
+    const lat = Math.round(position.coords.latitude * 1000) / 1000;
+    const lon = Math.round(position.coords.longitude * 1000) / 1000;
+    const label = (await reverseGeocode(lat, lon)) || 'Your location';
+    addressInput.value = label;
+    await applyOrigin({ lat: lat, lon: lon, label: label });
+  } catch (error) {
+    showSearchError(error.message);
+  } finally {
+    setSearchBusy(null);
   }
 });
 
