@@ -71,7 +71,7 @@ The page address holds the current search, for example `?loc=Chicago%2C+IL&lat=4
 
 - All colours are named theme colours at the top of `styles.css`: light values under `:root`, dark values under `:root[data-theme='dark']`. Change a colour there rather than in individual rules.
 - A small script in the `<head>` of `index.html` sets `data-theme` before the page draws, so there's no flash: the visitor's choice if they used the header toggle (kept in local storage as `setchamp-theme`), otherwise the device's light/dark setting. `app.js` handles the toggle and follows the device changing while the page is open.
-- In dark mode the OpenStreetMap tiles are darkened with a CSS filter (`--map-tiles`), and the dark version of the intro illustration is shown.
+- In dark mode the map keeps its normal colours, dimmed slightly with a CSS filter (`--map-tiles`) so it isn't glaring; inverting the tiles into a dark map looked muddy. The dark version of the intro illustration is shown.
 
 ## Location and map services
 

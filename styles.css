@@ -85,8 +85,9 @@
   --lq-tile-text: #d9d0ff;
   --on-lq: #17112e;
   --attrib-bg: rgba(26, 37, 33, 0.85);
-  /* Darkens the OpenStreetMap tiles to match. */
-  --map-tiles: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.9) saturate(0.55);
+  /* The map keeps its normal colours in dark mode, dimmed a little so it
+     isn't glaring next to the dark page. */
+  --map-tiles: brightness(0.85) saturate(0.9);
 }
 
 * {
