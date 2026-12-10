@@ -26,6 +26,7 @@ Address geocoding and map tiles require an internet connection.
 - `scripts/fetch-events.mjs`: fetches every upcoming Set Championship from Play Hub into `events.json`
 - `.github/workflows/deploy.yml`: refreshes the snapshot and publishes to GitHub Pages
 - `art/intro-many-stops.svg`: the intro illustration; unused alternatives are in `art/alternates/`
+- `ROADMAP.md`: planned improvements in priority order, and what's done. It isn't published with the site.
 
 ## Event data
 
