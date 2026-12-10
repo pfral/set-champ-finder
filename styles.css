@@ -285,6 +285,54 @@ main {
   cursor: pointer;
 }
 
+/* Place suggestions under the search box while typing. */
+.location-input-wrap {
+  position: relative;
+}
+
+.suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: -1px;
+  right: -1px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid #e0e1d8;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(31, 48, 35, 0.12);
+}
+
+.suggestion {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.suggestion.active,
+.suggestion:hover {
+  background: #edf1e9;
+}
+
+.suggestion-title {
+  font: 600 12px var(--sans);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.suggestion-detail {
+  min-width: 0;
+  overflow: hidden;
+  color: #66706a;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* "Use my location" button at the right end of the search box. */
 .locate-button {
   display: flex;

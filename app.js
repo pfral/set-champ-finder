@@ -495,6 +495,49 @@ async function geocode(query) {
   return { lat: lat, lon: lon, label: label };
 }
 
+// Place types to suggest while typing: towns and regions, not businesses or street addresses.
+const SUGGEST_LAYERS = ['city', 'district', 'county', 'state'];
+const SUGGEST_MIN_CHARS = 3;
+const SUGGEST_DELAY_MS = 250; // wait for a pause in typing before asking
+
+// Returns up to 6 suggestions for partly typed text: { title, detail, origin }.
+async function fetchSuggestions(query, signal) {
+  const zip = query.match(US_ZIP)?.[1];
+  if (zip) {
+    const result = await geocodeZip(zip).catch(() => null);
+    return result ? [{ title: result.label, detail: 'ZIP code', origin: result }] : [];
+  }
+  // Partial ZIPs and very short text don't make useful suggestions.
+  if (/^[\d-]+$/.test(query) || query.length < SUGGEST_MIN_CHARS) return [];
+
+  const layers = SUGGEST_LAYERS.map((layer) => '&layer=' + layer).join('');
+  const response = await fetch(PHOTON + '/api/?q=' + encodeURIComponent(query) + '&limit=10' + layers, {
+    headers: { Accept: 'application/json' },
+    signal: signal,
+  });
+  if (!response.ok) return [];
+  const seen = new Set();
+  const suggestions = [];
+  for (const feature of (await response.json()).features || []) {
+    const place = feature.properties;
+    if (!place.name) continue;
+    const isUS = place.countrycode === 'US';
+    const detail = [place.name === place.state ? null : place.state, isUS ? null : place.country]
+      .filter(Boolean)
+      .join(', ');
+    const key = place.name + '|' + detail;
+    if (seen.has(key)) continue; // Photon often returns a town twice (point and boundary)
+    seen.add(key);
+    const [lon, lat] = feature.geometry.coordinates;
+    const label = [place.name, place.state || place.country]
+      .filter((part, index, parts) => part && parts.indexOf(part) === index)
+      .join(', ');
+    suggestions.push({ title: place.name, detail: detail, origin: { lat: lat, lon: lon, label: label } });
+    if (suggestions.length === 6) break;
+  }
+  return suggestions;
+}
+
 // Names the town at a point, like "Boston, MA". Returns null if it can't.
 async function reverseGeocode(lat, lon) {
   try {
@@ -570,8 +613,105 @@ async function applyOrigin(origin) {
   else refresh();
 }
 
+// --- Suggestions while typing (an ARIA combobox: the input owns a listbox) ---
+
+const suggestionList = $('#address-suggestions');
+const suggest = { items: [], active: -1, timer: null, controller: null };
+
+function closeSuggestions() {
+  clearTimeout(suggest.timer);
+  suggest.controller?.abort();
+  suggest.items = [];
+  suggest.active = -1;
+  renderSuggestions();
+}
+
+function renderSuggestions() {
+  suggestionList.replaceChildren(
+    ...suggest.items.map((item, index) => {
+      const option = document.createElement('li');
+      option.id = 'address-suggestion-' + index;
+      option.className = 'suggestion' + (index === suggest.active ? ' active' : '');
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(index === suggest.active));
+      const title = document.createElement('span');
+      title.className = 'suggestion-title';
+      title.textContent = item.title;
+      const detail = document.createElement('span');
+      detail.className = 'suggestion-detail';
+      detail.textContent = item.detail;
+      option.append(title, detail);
+      // mousedown, not click: keeps focus in the input so its blur doesn't close the list first.
+      option.addEventListener('mousedown', (event) => {
+        event.preventDefault();
+        chooseSuggestion(index);
+      });
+      return option;
+    })
+  );
+  const open = suggest.items.length > 0;
+  suggestionList.hidden = !open;
+  addressInput.setAttribute('aria-expanded', String(open));
+  if (suggest.active >= 0) addressInput.setAttribute('aria-activedescendant', 'address-suggestion-' + suggest.active);
+  else addressInput.removeAttribute('aria-activedescendant');
+}
+
+async function chooseSuggestion(index) {
+  const item = suggest.items[index];
+  if (!item) return;
+  addressInput.value = item.origin.label;
+  closeSuggestions();
+  showSearchError('');
+  await applyOrigin(item.origin);
+}
+
+async function updateSuggestions() {
+  const query = addressInput.value.trim();
+  suggest.controller?.abort();
+  const controller = new AbortController();
+  suggest.controller = controller;
+  try {
+    const items = await fetchSuggestions(query, controller.signal);
+    // Ignore answers to older text, or arriving after the user moved on.
+    if (controller.signal.aborted || addressInput.value.trim() !== query || document.activeElement !== addressInput) return;
+    suggest.items = items;
+    suggest.active = -1;
+    renderSuggestions();
+  } catch {
+    // Aborted or offline: leave the list as it is; pressing Find events still works.
+  }
+}
+
+addressInput.addEventListener('input', () => {
+  showSearchError('');
+  clearTimeout(suggest.timer);
+  suggest.timer = setTimeout(updateSuggestions, SUGGEST_DELAY_MS);
+});
+
+addressInput.addEventListener('keydown', (event) => {
+  const count = suggest.items.length;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (!count) return;
+    event.preventDefault();
+    // Cycles none → first … last → none; -1 means nothing highlighted (typed text stays as is).
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const positions = count + 1;
+    suggest.active = ((suggest.active + 1 + step + positions) % positions) - 1;
+    renderSuggestions();
+  } else if (event.key === 'Enter' && suggest.active >= 0) {
+    event.preventDefault(); // pick the highlighted place instead of submitting the text
+    chooseSuggestion(suggest.active);
+  } else if (event.key === 'Escape' && count) {
+    event.preventDefault();
+    closeSuggestions();
+  }
+});
+
+addressInput.addEventListener('blur', closeSuggestions);
+
 $('#search-form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  closeSuggestions();
   const query = addressInput.value.trim();
   if (!query) {
     showSearchError('Enter a city, state, or ZIP code.');
@@ -612,10 +752,9 @@ locateButton.addEventListener('click', async () => {
   }
 });
 
-addressInput.addEventListener('input', () => showSearchError(''));
-
 $('#clear-address').addEventListener('click', () => {
   addressInput.value = '';
+  closeSuggestions();
   showSearchError('');
   addressInput.focus();
 });

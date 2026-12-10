@@ -41,6 +41,7 @@ GitHub turns off scheduled workflows in public repositories after 60 days with n
 
 - US ZIP codes (`02134` or `02134-1234`) are looked up with the free Zippopotam.us API, which covers every ZIP. If it's unreachable, the page falls back to Photon and takes its US result.
 - Other place names use the public Photon geocoder. On its own, Photon matches postcodes in every country (for example, `10001` is also a postcode in Spain), which is why ZIPs go to Zippopotam first.
+- While you type (3+ characters), the search box suggests towns, counties and states from Photon, limited to those place types so businesses and street addresses don't crowd the list. Lookups wait for a 250 ms pause in typing and cancel when superseded, to keep the load on Photon's free public service light. A complete ZIP suggests its town via Zippopotam.
 - "Near me" uses the browser's location (it asks permission first). The position is rounded to about 100 m and sent to Photon only to name the town. The button is hidden where browsers don't allow location (pages not served over HTTPS or localhost).
 - The interactive map uses Leaflet and OpenStreetMap tiles, with attribution on the map.
 - Radius filtering uses straight-line distance in miles, not route mileage or driving time.
