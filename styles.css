@@ -1010,6 +1010,18 @@ main {
   font-size: 13px;
 }
 
+/* Shown when the listings are more than 2 hours old. */
+.source-note.stale {
+  display: block;
+  background: var(--orange-tint);
+  border-color: var(--orange-line);
+  color: var(--skip-text);
+}
+
+.source-note.stale strong {
+  font-weight: 700;
+}
+
 .note-icon {
   border: 1px solid var(--note-text);
   color: var(--note-text);

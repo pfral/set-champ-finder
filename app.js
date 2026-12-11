@@ -467,21 +467,48 @@ function summaryChip(label, focusKey, removeLabel, onRemove) {
   return chip;
 }
 
+// Listings older than this get a warning instead of the usual "refreshed every 30 minutes" line.
+const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
+
+// "12 minutes ago", "7 hours ago", "2 days ago".
+function timeAgo(date) {
+  const minutes = Math.max(0, Math.round((Date.now() - date.getTime()) / 60000));
+  if (minutes < 1) return 'just now';
+  const [value, unit] =
+    minutes < 60 ? [minutes, 'minute'] : minutes < 48 * 60 ? [Math.round(minutes / 60), 'hour'] : [Math.round(minutes / 1440), 'day'];
+  return value + ' ' + unit + (value === 1 ? '' : 's') + ' ago';
+}
+
 function renderStatus() {
   const note = $('#loading-note');
+  note.classList.remove('stale');
   if (state.loading) {
     note.textContent = 'Loading Set Championship listings from Ravensburger Play Hub…';
   } else if (state.error) {
     note.textContent = 'Event data is unavailable: ' + state.error;
+  } else if (!state.lastUpdated) {
+    note.textContent = 'Play Hub listings · Spots may have changed. Verify details on Play Hub.';
   } else {
-    const updated = state.lastUpdated
-      ? ' · Updated ' +
-        state.lastUpdated.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-      : '';
-    note.textContent =
-      'Play Hub listings' + updated + ' · Refreshed about every 30 minutes, so spots may have changed. Verify details on Play Hub.';
+    const clock = state.lastUpdated.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const age = timeAgo(state.lastUpdated) + ' (' + clock + ')';
+    if (Date.now() - state.lastUpdated.getTime() > STALE_AFTER_MS) {
+      // The refresh has stalled: say so plainly rather than promise a 30-minute refresh.
+      note.classList.add('stale');
+      const lead = document.createElement('strong');
+      lead.textContent = 'Listings may be out of date.';
+      note.replaceChildren(
+        lead,
+        ' Last updated ' + age + '. Newer events and spot changes may be missing. Check Play Hub for the latest.'
+      );
+    } else {
+      note.textContent =
+        'Play Hub listings · Updated ' + age + ' · Refreshed about every 30 minutes, so spots may have changed. Verify details on Play Hub.';
+    }
   }
 }
+
+// Keep the age current while the page stays open.
+setInterval(() => state.lastUpdated && renderStatus(), 60 * 1000);
 
 function renderList() {
   const list = $('#event-list');

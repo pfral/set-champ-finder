@@ -11,11 +11,13 @@
 import { writeFile } from 'node:fs/promises';
 
 const API_BASE = 'https://api.cloudflare.ravensburgerplay.com/hydraproxy/api/v2';
-// Last known template ID for the "Drivable Set Championships" quick filter.
-const FILTER_ID_FALLBACK = 'b6f02bc3-b546-4672-94e3-d1e7d5d075a3';
-// Template ID Play Hub gives Local Qualifier Set Championships (an event's
-// event_configuration_template). LQs follow the same dates and rules as other
-// Set Championships, with different prizing, at stores selected to run one.
+// Play Hub marks Set Championships by the template each event is made from (an
+// event's event_configuration_template), not by its name, which stores choose.
+// Template ID for regular Set Championships.
+const SET_CHAMP_TEMPLATE_ID = 'b6f02bc3-b546-4672-94e3-d1e7d5d075a3';
+// Template ID for Local Qualifier (LQ) Set Championships. LQs follow the same
+// dates and rules as other Set Championships, with different prizing, at stores
+// selected to run one.
 const LQ_TEMPLATE_ID = '5cefb083-2816-423d-826a-f1657cc7024a';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200; // safety stop
@@ -35,18 +37,28 @@ async function getJson(url) {
   }
 }
 
-async function getChampionshipTemplateId() {
+// Every template ID behind Play Hub's own "Drivable Set Championships" quick
+// filter (on Dec 11, 2026: the regular and LQ templates), plus the two known IDs
+// in case the filter is missing, renamed or drops one.
+async function getChampionshipTemplateIds() {
+  const ids = new Set([SET_CHAMP_TEMPLATE_ID, LQ_TEMPLATE_ID]);
   try {
     const filters = await getJson(API_BASE + '/events/quick-filters/?game_slug=disney-lorcana');
-    const filter = filters.find((item) => item.name === 'Drivable Set Championships');
-    const id = filter?.filter_config?.eventConfigurationTemplateIds?.[0];
-    if (id) return id;
-    console.warn('Quick filter not found; using the fallback template ID.');
+    const config = filters.find((item) => item.name === 'Drivable Set Championships')?.filter_config;
+    if (!config) console.warn('Quick filter not found; using the known template IDs.');
+    const listed = [...(config?.eventConfigurationTemplateIds || []), config?.eventConfigurationTemplateId].filter(Boolean);
+    for (const id of listed) {
+      if (!ids.has(id)) console.warn(`The quick filter lists a new template, ${id}; fetching it as regular Set Championships.`);
+      ids.add(id);
+    }
   } catch (error) {
-    console.warn('Could not read quick filters; using the fallback template ID.', error.message);
+    console.warn('Could not read quick filters; using the known template IDs.', error.message);
   }
-  return FILTER_ID_FALLBACK;
+  return [...ids];
 }
+
+const templateName = (id) =>
+  id === LQ_TEMPLATE_ID ? 'LQ Set Championship' : id === SET_CHAMP_TEMPLATE_ID ? 'Set Championship' : 'Template ' + id;
 
 function startOfTodayUtc() {
   const now = new Date();
@@ -107,10 +119,8 @@ async function fetchTemplate(templateId, name) {
 }
 
 async function main() {
-  const raw = [
-    ...(await fetchTemplate(await getChampionshipTemplateId(), 'Set Championship')),
-    ...(await fetchTemplate(LQ_TEMPLATE_ID, 'LQ Set Championship')),
-  ];
+  const raw = [];
+  for (const id of await getChampionshipTemplateIds()) raw.push(...(await fetchTemplate(id, templateName(id))));
 
   const seen = new Set();
   const events = raw

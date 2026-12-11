@@ -30,13 +30,29 @@ Address geocoding and map tiles require an internet connection.
 
 ## Event data
 
-Play Hub's API only allows browsers on Ravensburger's own site to read it, so the page can't query it directly. Instead, a GitHub Action runs `scripts/fetch-events.mjs` every 30 minutes (and on every push to `main`). The script fetches all upcoming Set Championships worldwide, a few dozen requests per run, and publishes them with the site as `events.json`. The page loads that file once and filters it by distance in the browser.
+Play Hub's API only allows browsers on Ravensburger's own site to read it, so the page can't query it directly. Instead, a GitHub Action runs `scripts/fetch-events.mjs` every 30 minutes (and on every push to `main`); see [Refresh timer](#refresh-timer). The script fetches all upcoming Set Championships worldwide, a few dozen requests per run, and publishes them with the site as `events.json`. The page loads that file once and filters it by distance in the browser.
 
-Listings are typically 30–45 minutes old: GitHub can start scheduled runs late, and Pages caches files for up to about 10 minutes. Registration counts in particular may lag. Running more often than every 15 minutes gains little for those reasons, and adds load on Play Hub. To refresh immediately, run the "Deploy site" workflow from the repository's Actions tab. If a run can't fetch a complete snapshot, it fails without deploying, and the previous version stays live.
+Listings are typically 30–45 minutes old: runs take a minute or two, and Pages caches files for up to about 10 minutes. Registration counts in particular may lag. Running more often than every 15 minutes gains little for those reasons, and adds load on Play Hub. To refresh immediately, run the "Deploy site" workflow from the repository's Actions tab. If a run can't fetch a complete snapshot, it fails without deploying, and the previous version stays live.
 
-The script uses the undocumented Play Hub events endpoint with the community-mapped "Drivable Set Championships" quick filter. The filter's template ID is looked up at run time, with a fallback to the last known ID. It may need updates if Play Hub changes.
+The note above the results shows how old the listings are ("Updated 12 minutes ago"). If they're more than 2 hours old, it turns orange and says they may be out of date, so a stalled refresh is visible on the site.
 
-Local Qualifier (LQ) Set Championships use a separate template, `5cefb083-2816-423d-826a-f1657cc7024a` (each event's `event_configuration_template`), so the script fetches that template too. LQ events get `"type": "lq"` in `events.json`; regular events leave `type` out. LQs follow the same dates and rules as other Set Championships, with different prizing, at stores selected to run one. This project is not affiliated with or endorsed by Ravensburger.
+Events are picked by the template Play Hub makes them from (each event's `event_configuration_template`), never by name, since stores name their events however they like. The script reads the template IDs behind Play Hub's own "Drivable Set Championships" quick filter at run time and fetches every one, plus the two known IDs in case the filter changes: `b6f02bc3-b546-4672-94e3-d1e7d5d075a3` for regular Set Championships and `5cefb083-2816-423d-826a-f1657cc7024a` for Local Qualifier (LQ) Set Championships. If the filter ever lists a new template, the run log says so and its events are listed as regular Set Championships. This uses the undocumented Play Hub events endpoint, so it may need updates if Play Hub changes.
+
+On Dec 11, 2026, a scan of all upcoming Lorcana events found about 30 named like Set Championships on other templates: practice nights, kids' events and store-run events borrowing the name. They aren't in Play Hub's own filter, so the site leaves them out.
+
+LQ events get `"type": "lq"` in `events.json`; regular events leave `type` out. LQs follow the same dates and rules as other Set Championships, with different prizing, at stores selected to run one. This project is not affiliated with or endorsed by Ravensburger.
+
+### Refresh timer
+
+GitHub's own schedule (the `cron` lines in `.github/workflows/deploy.yml`) is best effort: on Dec 10, 2026 it ran once in a whole day. So an external timer at [cron-job.org](https://cron-job.org) starts the workflow every 30 minutes through GitHub's API, and the GitHub schedule stays only as a backup. Runs that overlap wait their turn rather than cancel each other.
+
+The timer sends:
+
+- `POST https://api.github.com/repos/pfral/set-champ-finder/actions/workflows/deploy.yml/dispatches`
+- Headers: `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`
+- Body: `{"ref":"main"}`. GitHub answers `204 No Content` when it works.
+
+The token is a fine-grained personal access token limited to this repository, with only the **Actions: Read and write** permission. It can start and re-run workflows, but can't read or change code. When it expires, the timer's requests fail with `401`, listings stop refreshing (pushes still refresh them) and the orange note appears; make a new token and paste it into the timer's `Authorization` header.
 
 GitHub turns off scheduled workflows in public repositories after 60 days with no commits. To prevent that, a keepalive job in the same workflow re-enables it every Monday, which restarts the 60-day clock. If listings stop updating anyway, re-enable the workflow from the Actions tab. Failed runs are emailed to the account that last changed the schedule, if GitHub Actions notifications are turned on in your GitHub notification settings.
 
