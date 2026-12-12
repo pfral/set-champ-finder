@@ -84,6 +84,7 @@ function formatDate(iso, timezone) {
   const tz = timezone ? { timeZone: timezone } : {};
   const format = (options) => new Intl.DateTimeFormat('en-US', { ...tz, ...options }).format(date);
   return {
+    weekday: format({ weekday: 'short' }).toUpperCase(),
     month: format({ month: 'short' }).toUpperCase(),
     day: format({ day: 'numeric' }),
     full: format({ weekday: 'short', month: 'short', day: 'numeric' }),
@@ -150,6 +151,15 @@ function weekendLabel(key) {
   return month(friday) + ' ' + friday.getUTCDate() + '–' + end;
 }
 
+// Same "12 / 40 spots" wording as before, coloured by how full it is:
+// orange when a quarter or fewer of the spots are left (or 3 or fewer), red when full.
+function spotsBadge(registered, capacity) {
+  if (!capacity) return { text: registered + ' registered', level: '' };
+  const left = Math.max(0, capacity - registered);
+  const level = left === 0 ? 'full' : left <= Math.max(3, capacity / 4) ? 'low' : '';
+  return { text: registered + ' / ' + capacity + ' spots', level };
+}
+
 // Adds the display fields the page needs to a snapshot event.
 function prepareEvent(event) {
   const registered = event.registered ?? 0;
@@ -160,7 +170,7 @@ function prepareEvent(event) {
     day: local.day,
     weekend: local.weekend,
     fee: formatFee(event.costCents, event.currency),
-    spots: event.capacity ? registered + ' / ' + event.capacity + ' spots' : registered + ' registered',
+    spots: spotsBadge(registered, event.capacity),
     playHub: PLAY_HUB + '/events/' + event.id,
   };
 }
@@ -502,7 +512,7 @@ function renderStatus() {
       );
     } else {
       note.textContent =
-        'Play Hub listings · Updated ' + age + ' · Refreshed about every 30 minutes, so spots may have changed. Verify details on Play Hub.';
+        'Updated ' + timeAgo(state.lastUpdated) + ' · Spots change often, so verify on Play Hub.';
     }
   }
 }
@@ -553,20 +563,21 @@ function createEventCard(event) {
   card.tabIndex = 0;
   card.setAttribute('aria-label', (lq ? 'Local Qualifier: ' : '') + event.title + ' at ' + event.venue + ', ' + date.full);
   card.innerHTML =
-    '<div class="date-tile"><span class="month">' + date.month + '</span><span class="day">' + date.day + '</span></div>' +
+    '<div class="date-tile"><span class="weekday">' + date.weekday + '</span><span class="day">' + date.day + '</span><span class="month">' + date.month + '</span></div>' +
     '<div class="card-main">' +
-      '<div class="event-type">' + (lq ? 'LOCAL QUALIFIER SET CHAMP' : 'SET CHAMPIONSHIP') + '</div>' +
+      '<div class="event-type">' + (lq ? 'Local Qualifier Set Champ' : 'Set Championship') + '</div>' +
       '<h3>' + escapeText(event.title) + '</h3>' +
       '<p class="event-venue"><span>⌖</span>' + escapeText(event.venue) + ' · ' + escapeText(event.city) + '</p>' +
       '<div class="card-bottom">' +
         // Each part keeps its spaces non-breaking, so lines wrap only between parts.
         '<span class="event-detail">' +
-          [date.full, date.time, event.fee, event.spots].map((part) => escapeText(part).replace(/ /g, '&nbsp;')).join(' · ') +
+          [date.time, event.fee].map((part) => escapeText(part).replace(/ /g, '&nbsp;')).join(' · ') +
+          ' <span class="spots-badge ' + event.spots.level + '">' + escapeText(event.spots.text).replace(/ /g, '&nbsp;') + '</span>' +
         '</span>' +
         '<span class="event-distance">' + Math.round(event.distance) + ' mi</span>' +
       '</div>' +
     '</div>' +
-    '<a class="card-link" href="' + event.playHub + '" target="_blank" rel="noreferrer" aria-label="View ' + escapeText(event.title) + ' on Play Hub (opens in a new tab)">↗</a>' +
+    '<a class="card-link" href="' + event.playHub + '" target="_blank" rel="noreferrer" aria-label="View ' + escapeText(event.title) + ' on Play Hub (opens in a new tab)">Play Hub <span aria-hidden="true">↗</span></a>' +
     '<div class="card-actions">' +
       '<button class="save-button" type="button" aria-label="Save ' + escapeText(event.title) + '" aria-pressed="false">♡</button>' +
     '</div>';
@@ -1046,6 +1057,12 @@ $('#search-form').addEventListener('submit', async (event) => {
     return;
   }
   showSearchError('');
+  // Searching means "show me the results", so the filter panel gets out of the way.
+  // The Filters badge and the chips under the search box still show what is set.
+  if (state.filtersOpen) {
+    state.filtersOpen = false;
+    render();
+  }
   setSearchBusy('Searching…');
   try {
     await applyOrigin(await geocode(query));

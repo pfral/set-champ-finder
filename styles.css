@@ -22,6 +22,7 @@
   --on-green: #ffffff; /* text on green fills */
   --pale-line: #6f8f74;
   --focus: #9fbfa6;
+  --focus-ring: #365b4a; /* keyboard outline: 3:1 or more against the page */
   --orange: #e77b52;
   --orange-text: #a8532f;
   --orange-tint: #fbe9df;
@@ -67,6 +68,7 @@
   --on-green: #0d1a14;
   --pale-line: #4f7a62;
   --focus: #4f8a68;
+  --focus-ring: #7fc19b;
   --orange: #ef8d63;
   --orange-text: #f2a07c;
   --orange-tint: #3a2219;
@@ -249,7 +251,7 @@ p {
 }
 
 .theme-toggle:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -465,7 +467,7 @@ main {
 }
 
 .locate-button:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -559,7 +561,7 @@ main {
 .summary-chip button:focus-visible,
 .reset-filters:focus-visible,
 .show-results:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1083,40 +1085,62 @@ main {
   transform: translateY(-1px);
 }
 
-/* Opens the event on Play Hub. Padding enlarges the tap target. */
+/* Small "Play Hub ↗" tag in the top-right corner that opens the event on Play Hub. */
 .card-link {
   position: absolute;
-  right: 8px;
-  top: 7px;
-  padding: 8px;
+  top: 10px;
+  right: 10px;
+  height: 22px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1;
-  color: var(--muted);
-  font-size: 15px;
+  white-space: nowrap;
   text-decoration: none;
-  border-radius: 3px;
+}
+
+/* Invisible padding makes the tap area about 40px tall without a bigger tag. */
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: -9px -6px;
 }
 
 .card-link:hover,
 .card-link:focus-visible {
-  color: var(--green);
+  border-color: var(--green);
   background: var(--pale);
 }
 
 .date-tile {
   background: var(--pale);
   color: var(--green);
-  height: 57px;
+  height: 64px;
   width: 54px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1px;
+}
+
+.date-tile .weekday {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
 }
 
 .date-tile .month {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 1.4px;
+  letter-spacing: 1.2px;
+  opacity: 0.85;
 }
 
 .date-tile .day {
@@ -1129,14 +1153,15 @@ main {
 }
 
 .event-type {
-  font-size: 11px;
-  letter-spacing: 1.15px;
+  font-size: 12px;
+  letter-spacing: 0.2px;
   color: var(--orange-text);
   font-weight: 700;
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 2px 0 6px;
+  padding-right: 72px; /* clear of the Play Hub tag */
 }
 
 .event-type::before {
@@ -1175,7 +1200,7 @@ main {
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
-  padding-right: 34px; /* room for the save button in the corner */
+  padding-right: 40px; /* room for the save button in the corner */
 }
 
 .event-detail {
@@ -1186,6 +1211,42 @@ main {
   text-overflow: ellipsis;
 }
 
+/* Spots taken out of the cap: green, orange when nearly full, red when full. */
+.spots-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--pale);
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.spots-badge.low {
+  background: var(--orange-tint);
+  color: var(--skip-text);
+}
+
+.spots-badge.full {
+  background: #b42318;
+  color: #fff;
+}
+
+:root[data-theme='dark'] .spots-badge {
+  color: var(--green);
+}
+
+:root[data-theme='dark'] .spots-badge.low {
+  color: var(--skip-text);
+}
+
+:root[data-theme='dark'] .spots-badge.full {
+  background: #c0392f;
+  color: #fff;
+}
+
 .event-distance {
   font: 700 14px var(--display);
   color: var(--green);
@@ -1194,8 +1255,8 @@ main {
 
 .card-actions {
   position: absolute;
-  right: 16px;
-  bottom: 13px;
+  right: 4px;
+  bottom: 2px;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -1205,10 +1266,15 @@ main {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
-  padding: 1px;
+  width: 44px; /* a full-size tap target */
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .save-button.saved {
@@ -1472,8 +1538,10 @@ footer {
     font-size: 14px;
   }
 
+  /* A shorter intro on phones, so the search box sits higher. */
   .intro {
-    height: 236px;
+    height: auto;
+    padding-bottom: 18px;
   }
 
   .intro-copy {
@@ -1482,13 +1550,11 @@ footer {
   }
 
   .intro h1 {
-    font-size: 42px;
+    font-size: 34px;
   }
 
   .intro-copy p {
-    max-width: 290px;
-    font-size: 15px;
-    line-height: 1.55;
+    display: none;
   }
 
   .intro-art {
@@ -1692,22 +1758,34 @@ footer {
 
   .event-card h3 {
     font-size: 16px;
-    padding-right: 18px; /* clear of the Play Hub link */
+  }
+
+  .event-type {
+    font-size: 13px;
+    padding-right: 70px;
+  }
+
+  .event-venue {
+    font-size: 15px;
   }
 
   .event-detail {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .spots-badge {
     font-size: 13px;
-    line-height: 1.45;
   }
 
   .card-link {
-    right: 4px;
-    top: 3px;
+    top: 8px;
+    right: 6px;
   }
 
   .card-actions {
-    right: 11px;
-    bottom: 10px;
+    right: 0;
+    bottom: 0;
   }
 
   /* The map key only matters in map view; on phones it crowds the results line. */
@@ -1940,7 +2018,7 @@ footer {
 .distance-control .distance-value input:focus-visible {
   border-color: var(--focus);
   background: var(--card);
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
 }
 
 .distance-control .distance-value input::-webkit-inner-spin-button {
@@ -2027,7 +2105,7 @@ footer {
 }
 
 .start-prompt-button:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -2113,3 +2191,4 @@ footer {
 .filters-panel .type-group {
   grid-column: 1 / -1;
 }
+

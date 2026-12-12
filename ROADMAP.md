@@ -4,7 +4,7 @@ Planned improvements to Set Champ Finder, most important first within each secti
 
 ## Up next
 
-- [ ] **"Spots open only" filter and spots-left badges.** Show "4 spots left" or "Full" on each card, and a filter to hide full events. Uses the registration and capacity data already in the snapshot.
+- [ ] **"Spots open only" filter.** A filter to hide full events. (The coloured spots badges on each card shipped Dec 12.)
 - [ ] **Add to calendar.** A button on each event that downloads a calendar file (works with Google, Apple and Outlook) with the venue, start time in the event's time zone, and the Play Hub link.
 - [ ] **Directions.** A link on each card and map popup that opens the venue in Google or Apple Maps.
 
@@ -26,6 +26,7 @@ Planned improvements to Set Champ Finder, most important first within each secti
 
 ## Done
 
+- [x] **Clearer event cards** — Dec 12, 2026. The date tile shows the weekday (SAT 9 JAN). The spots count ("12 / 40 spots") is a coloured badge: green, orange when a quarter or fewer spots are left (or 3 or fewer), red when full. A small "Play Hub ↗" tag replaces the bare arrow, and it and the heart have larger tap areas. Larger card text and a shorter intro on phones, a darker keyboard focus outline, and a shorter freshness note. Find events now closes the filter panel.
 - [x] **Reliable refresh and a stale-data warning** — Dec 11, 2026. GitHub's own 30-minute schedule ran once in a day, so listings went 7 hours stale and new events (like an LQ in Nashua, NH) were missing. An external timer at cron-job.org now starts the refresh every 30 minutes, with GitHub's schedule kept as a backup. The note above the results shows how old the listings are and turns orange past 2 hours.
 - [x] **Set Champs picked by every template in Play Hub's filter** — Dec 11, 2026. The fetch already picked events by template, not name; it now uses every template ID behind Play Hub's "Drivable Set Championships" filter instead of only the first, with the two known IDs as a fallback. A scan of all upcoming events found no official Set Champs on other templates.
 - [x] **LQ Set Championships** — Dec 10, 2026. Local Qualifier Set Champs are fetched alongside regular ones (Play Hub template `5cefb083-2816-423d-826a-f1657cc7024a`, read from each event's `event_configuration_template`). They have a purple label, card edge, date tile and map pin, and an Event type filter (All / Set Champs / LQs only, with counts) that works in links and the remembered search. Possible follow-up: show LQ prize details if Play Hub provides them.
