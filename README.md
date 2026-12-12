@@ -66,6 +66,7 @@ The **Filters** button opens a panel with the travel radius, the weekends, and d
 - **Skip days** leaves out Fridays, Saturdays or Sundays; at least one day stays on.
 - Days are the event's local date, in the venue's time zone.
 - **Event type** shows all events, regular Set Championships only, or LQs only, with counts. LQs have a purple label, card edge, date tile and map pin.
+- Play Hub marks LQ Set Champs only in the US. When the nearest event is outside the US and no LQs are in range, a purple note above the results says so and links to the **About LQ Set Champs** section above the footer, which explains how the program differs by country (for example the UK, where any Set Championship with more than 10 players registered can count). That section has a "Last checked" date: update it with the text when Ravensburger announces more.
 
 ## Shareable links
 

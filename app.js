@@ -268,6 +268,10 @@ function refresh() {
   // Each filter's counts leave out that filter's own choice, so a count matches
   // what tapping that button shows.
   state.nearby = inRadius.filter(ofType);
+  // Play Hub marks LQ Set Champs only in the US, so a search outside the US
+  // (judged by its nearest event) with no LQs in range gets a note explaining why.
+  const nearest = inRadius.reduce((best, event) => (!best || event.distance < best.distance ? event : best), null);
+  state.outsideUs = Boolean(nearest) && !nearest.city.endsWith(', US') && !inRadius.some((event) => event.type === 'lq');
   state.typeCounts = { set: 0, lq: 0 };
   inRadius.filter(inWeekends).forEach((event) => state.typeCounts[event.type]++);
   state.filtered = state.nearby
@@ -285,6 +289,7 @@ function refresh() {
 
 function render() {
   renderSummary();
+  $('#lq-note').hidden = !state.origin || !state.outsideUs || state.loading;
   renderRadius();
   renderFilters();
   renderStatus();
