@@ -12,6 +12,23 @@ const STARTED_GRACE_MS = 6 * 60 * 60 * 1000;
 const LIST_PAGE_SIZE = 10; // events per page in the list view
 const MIN_RADIUS = 10;
 const MAX_RADIUS = 500;
+const KM_PER_MILE = 1.609344;
+// Slider limits in each unit. Kilometres move in steps of 5 so values stay round.
+const UNIT_LIMITS = { mi: { min: 10, max: 500, step: 1 }, km: { min: 15, max: 800, step: 5 } };
+const UNIT_KEY = 'setchamp-unit';
+// Miles where people drive in miles (US, UK, Liberia, Myanmar); kilometres everywhere else.
+const MILE_REGIONS = ['US', 'GB', 'LR', 'MM'];
+
+function detectUnit() {
+  try {
+    const saved = localStorage.getItem(UNIT_KEY);
+    if (saved === 'mi' || saved === 'km') return saved;
+  } catch {
+    // storage blocked: fall back to the browser's region
+  }
+  const region = (navigator.languages?.[0] || navigator.language || 'en-US').split('-')[1]?.toUpperCase();
+  return !region || MILE_REGIONS.includes(region) ? 'mi' : 'km';
+}
 const SAVED_KEY = 'setchamp-saved';
 
 // ---------------------------------------------------------------------------
@@ -30,7 +47,8 @@ const savedEvents = new Set(readSavedEvents());
 
 const state = {
   origin: null, // { lat, lon, label } once the visitor picks a starting point
-  radius: 50,
+  radius: 50, // always kept in miles; shown in the chosen unit
+  unit: 'mi',
   view: 'list',
   sort: 'date',
   savedOnly: false, // show only events the user has hearted
@@ -79,6 +97,24 @@ function distanceMiles(a, b) {
 }
 
 // Formats an event date in the event's own time zone.
+// A distance in miles, in the chosen unit, rounded for display.
+function shownDistance(miles) {
+  return Math.round(state.unit === 'km' ? miles * KM_PER_MILE : miles);
+}
+
+// The radius in the chosen unit.
+function shownRadius() {
+  return shownDistance(state.radius);
+}
+
+function unitShort() {
+  return state.unit === 'km' ? 'km' : 'mi';
+}
+
+function unitLong() {
+  return state.unit === 'km' ? 'km' : 'miles';
+}
+
 function formatDate(iso, timezone) {
   const date = new Date(iso);
   const tz = timezone ? { timeZone: timezone } : {};
@@ -264,7 +300,7 @@ function render() {
   empty.hidden = !state.origin || state.filtered.length !== 0 || state.loading;
   let heading = 'No championships in this radius';
   let message = 'Try widening your travel distance or searching another location.';
-  let action = 'Expand to ' + MAX_RADIUS + ' miles ';
+  let action = 'Expand to ' + UNIT_LIMITS[state.unit].max + ' ' + unitLong() + ' ';
   if (state.error) {
     heading = 'Could not load event data';
     message = 'Please try again in a moment.';
@@ -287,7 +323,7 @@ function render() {
   empty.querySelector('h3').textContent = heading;
   empty.querySelector('p').textContent = message;
   const emptyAction = $('#expand-radius');
-  emptyAction.hidden = !state.error && !state.savedOnly && !hasDateFilters() && state.eventType === 'all' && state.radius >= MAX_RADIUS;
+  emptyAction.hidden = !state.error && !state.savedOnly && !hasDateFilters() && state.eventType === 'all' && shownRadius() >= UNIT_LIMITS[state.unit].max;
   emptyAction.firstChild.textContent = action;
 
   renderList();
@@ -303,7 +339,7 @@ function renderSummary() {
     summary = '<strong>' + events.length.toLocaleString('en-US') + ' upcoming Set Championships</strong> listed. Choose a starting point to see those near you.';
   else
     summary = '<strong>' + count + ' ' + noun + '</strong> within ' +
-      state.radius + ' miles of ' + escapeText(state.origin.label) +
+      shownRadius() + ' ' + unitLong() + ' of ' + escapeText(state.origin.label) +
       (state.eventType !== 'all' ? (state.eventType === 'lq' ? ', LQs only' : ', regular Set Champs only') : '') +
       (hasDateFilters() ? ', with date filters' : '');
   $('#results-count').innerHTML = summary;
@@ -328,9 +364,26 @@ function renderSavedToggle() {
 
 function renderRadius() {
   const range = $('#distance-input');
-  const pct = ((state.radius - MIN_RADIUS) / (MAX_RADIUS - MIN_RADIUS)) * 100;
-  $('#distance-number').value = state.radius;
-  range.value = state.radius;
+  const number = $('#distance-number');
+  const limits = UNIT_LIMITS[state.unit];
+  const value = shownRadius();
+  const pct = ((value - limits.min) / (limits.max - limits.min)) * 100;
+  for (const input of [range, number]) {
+    input.min = limits.min;
+    input.max = limits.max;
+    input.step = limits.step;
+  }
+  range.setAttribute('aria-label', 'Maximum travel distance in ' + (state.unit === 'km' ? 'kilometres' : 'miles'));
+  number.setAttribute('aria-label', 'Travel radius in ' + (state.unit === 'km' ? 'kilometres' : 'miles'));
+  number.value = value;
+  range.value = value;
+  const middle = state.unit === 'km' ? 400 : 250;
+  $('#range-labels').innerHTML = [limits.min, middle, limits.max].map((n) => '<span>' + n + ' ' + unitShort() + '</span>').join('');
+  document.querySelectorAll('.unit-button').forEach((button) => {
+    const on = button.dataset.unit === state.unit;
+    button.classList.toggle('active', on);
+    button.setAttribute('aria-pressed', String(on));
+  });
   range.style.background =
     'linear-gradient(to right,var(--green) 0%,var(--green) ' + pct + '%,var(--tint) ' + pct + '%,var(--tint) 100%)';
 }
@@ -429,7 +482,7 @@ function createFilterChip(label, focusKey, pressed, count, onClick, ariaLabel) {
 // Chips under the search box showing what's set. Tapping one opens or closes
 // the filter panel; × removes that filter.
 function renderFilterSummary() {
-  const chips = [summaryChip(state.radius + ' mi radius', 'summary:radius')];
+  const chips = [summaryChip(shownRadius() + ' ' + unitShort() + ' radius', 'summary:radius')];
   if (state.weekends.size) {
     const keys = [...state.weekends].sort();
     const label = keys.length <= 2 ? keys.map(weekendLabel).join(', ') : keys.length + ' weekends';
@@ -574,7 +627,7 @@ function createEventCard(event) {
           [date.time, event.fee].map((part) => escapeText(part).replace(/ /g, '&nbsp;')).join(' · ') +
           ' <span class="spots-badge ' + event.spots.level + '">' + escapeText(event.spots.text).replace(/ /g, '&nbsp;') + '</span>' +
         '</span>' +
-        '<span class="event-distance">' + Math.round(event.distance) + ' mi</span>' +
+        '<span class="event-distance">' + shownDistance(event.distance) + ' ' + unitShort() + '</span>' +
       '</div>' +
     '</div>' +
     '<a class="card-link" href="' + event.playHub + '" target="_blank" rel="noreferrer" aria-label="View ' + escapeText(event.title) + ' on Play Hub (opens in a new tab)">Play Hub <span aria-hidden="true">↗</span></a>' +
@@ -705,7 +758,7 @@ function updateMap() {
       (event.type === 'lq' ? '<span class="popup-type">Local Qualifier</span>' : '') +
       '<strong>' + escapeText(event.title) + '</strong><br>' +
       escapeText(event.venue) + ' · ' + escapeText(event.city) + '<br>' +
-      date.full + ' · ' + date.time + ' · ' + Math.round(event.distance) + ' mi away' +
+      date.full + ' · ' + date.time + ' · ' + shownDistance(event.distance) + ' ' + unitShort() + ' away' +
       '<a href="' + event.playHub + '" target="_blank" rel="noreferrer">Check event details on Play Hub ↗</a>',
       { maxWidth: 250 } // narrow enough to fit a phone-width map
     );
@@ -908,19 +961,36 @@ function getDevicePosition() {
 // Controls
 // ---------------------------------------------------------------------------
 
+// Sets the radius from a value in the chosen unit.
 function setRadius(value) {
   const parsed = Number(value);
-  let radius = state.radius;
+  const limits = UNIT_LIMITS[state.unit];
   if (String(value).trim() !== '' && Number.isFinite(parsed)) {
-    radius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, Math.round(parsed)));
+    const shown = Math.max(limits.min, Math.min(limits.max, Math.round(parsed)));
+    state.radius = state.unit === 'km' ? shown / KM_PER_MILE : shown;
   }
-  state.radius = radius;
   state.fromLink = false;
   state.page = 1;
-  $('#distance-input').value = radius;
-  $('#distance-number').value = radius;
   refresh();
 }
+
+// Switches miles/kilometres, snapping the radius to a round number in the new unit.
+function setUnit(unit) {
+  if (unit === state.unit) return;
+  state.unit = unit;
+  try {
+    localStorage.setItem(UNIT_KEY, unit);
+  } catch {
+    // storage blocked: the choice lasts until the page closes
+  }
+  const limits = UNIT_LIMITS[unit];
+  const converted = unit === 'km' ? state.radius * KM_PER_MILE : state.radius;
+  setRadius(Math.round(converted / limits.step) * limits.step);
+}
+
+document.querySelectorAll('.unit-button').forEach((button) =>
+  button.addEventListener('click', () => setUnit(button.dataset.unit))
+);
 
 function showSearchError(message) {
   const error = $('#search-error');
@@ -1110,7 +1180,8 @@ $('#distance-input').addEventListener('input', (event) => setRadius(event.target
 $('#distance-number').addEventListener('input', (event) => {
   const value = event.target.value.trim();
   const radius = Number(value);
-  if (value !== '' && Number.isFinite(radius) && radius >= MIN_RADIUS && radius <= MAX_RADIUS) setRadius(radius);
+  const limits = UNIT_LIMITS[state.unit];
+  if (value !== '' && Number.isFinite(radius) && radius >= limits.min && radius <= limits.max) setRadius(radius);
 });
 $('#distance-number').addEventListener('change', (event) => setRadius(event.target.value));
 
@@ -1207,7 +1278,7 @@ $('#expand-radius').addEventListener('click', () => {
     applyFilters();
     return;
   }
-  setRadius(MAX_RADIUS);
+  setRadius(UNIT_LIMITS[state.unit].max);
 });
 
 // --- Shareable links and the remembered search ---
@@ -1221,7 +1292,7 @@ $('#expand-radius').addEventListener('click', () => {
 
 const DEFAULT_SEARCH = { radius: state.radius, sort: state.sort };
 const LAST_SEARCH_KEY = 'setchamp-last-search';
-const SEARCH_PARAMS = ['loc', 'lat', 'lon', 'r', 'sort', 'wk', 'skip', 'type'];
+const SEARCH_PARAMS = ['loc', 'lat', 'lon', 'r', 'unit', 'sort', 'wk', 'skip', 'type'];
 const EVENT_TYPES = ['set', 'lq']; // 'all' is left out of links
 const SORTS = ['date', 'distance'];
 const DEVICE_LABEL = 'Your location'; // label "Near me" uses when the town can't be named
@@ -1244,8 +1315,21 @@ function readSearch(params) {
     state.origin = { lat: lat, lon: lon, label: label };
     addressInput.value = label;
   }
+  // A link's unit sets how its radius is read, and is used unless the visitor picked their own.
+  const linkUnit = params.get('unit') === 'km' ? 'km' : 'mi';
+  let ownUnit = null;
+  try {
+    ownUnit = localStorage.getItem(UNIT_KEY);
+  } catch {
+    ownUnit = null;
+  }
+  if (!ownUnit && params.has('unit')) state.unit = linkUnit;
   const radius = numberParam(params, 'r');
-  if (radius !== null) state.radius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, Math.round(radius)));
+  if (radius !== null) {
+    const limits = UNIT_LIMITS[linkUnit];
+    const shown = Math.max(limits.min, Math.min(limits.max, Math.round(radius)));
+    state.radius = linkUnit === 'km' ? shown / KM_PER_MILE : shown;
+  }
   if (SORTS.includes(params.get('sort'))) state.sort = params.get('sort');
   $('#sort-select').value = state.sort;
   // Weekends that have passed are dropped once the events load.
@@ -1263,6 +1347,7 @@ function readSearch(params) {
 // Starts from the page address if it holds a search, otherwise from the
 // search remembered on this device.
 function loadStartingSearch() {
+  state.unit = detectUnit();
   const fromAddress = new URLSearchParams(location.search);
   if (SEARCH_PARAMS.some((name) => fromAddress.has(name))) {
     readSearch(fromAddress);
@@ -1298,7 +1383,8 @@ function searchParams(forDevice = false) {
     params.set('lat', state.origin.lat.toFixed(2));
     params.set('lon', state.origin.lon.toFixed(2));
   }
-  params.set('r', String(state.radius));
+  params.set('r', String(shownRadius()));
+  if (state.unit === 'km') params.set('unit', 'km');
   params.set('sort', state.sort);
   if (state.weekends.size) params.set('wk', [...state.weekends].sort().join(','));
   if (state.skipDays.size) params.set('skip', EVENT_DAYS.filter((day) => state.skipDays.has(day)).join(','));
@@ -1380,7 +1466,7 @@ async function shareResults() {
   let text = 'Find Set Championships near you';
   if (state.origin) {
     const place = state.origin.label === DEVICE_LABEL ? 'a shared location' : state.origin.label;
-    text = 'Set Championships within ' + state.radius + ' miles of ' + place;
+    text = 'Set Championships within ' + shownRadius() + ' ' + unitLong() + ' of ' + place;
   }
   const touch = window.matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.share) {

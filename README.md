@@ -1,6 +1,6 @@
 # Set Champ Finder
 
-A responsive event finder for Disney Lorcana Set Championships, including Local Qualifier (LQ) Set Championships. The page includes address search, a Filters panel (10–500 mile travel radius, weekends, days to skip, and event type), distance/date sorting, saved events, list and map views, and an interactive Leaflet map using OpenStreetMap tiles.
+A responsive event finder for Disney Lorcana Set Championships, including Local Qualifier (LQ) Set Championships. The page includes address search, a Filters panel (travel radius of 10–500 miles or 15–800 km, weekends, days to skip, and event type), distance/date sorting, saved events, list and map views, and an interactive Leaflet map using OpenStreetMap tiles.
 
 Live site: https://pfral.github.io/set-champ-finder/
 
@@ -58,7 +58,7 @@ GitHub turns off scheduled workflows in public repositories after 60 days with n
 
 ## Filters
 
-The **Filters** button opens a panel with the travel radius, the weekends, and days to skip. On computers it opens under the search box; on phones it slides up from the bottom of the screen. Chips under the search box show what's set: tapping one opens or closes the panel, and × removes that filter.
+The **Filters** button opens a panel with the travel radius, the weekends, and days to skip. A mi / km switch beside the radius sets the unit; it defaults to miles for browsers set to the US or UK and kilometres elsewhere, and is remembered on the device. On computers it opens under the search box; on phones it slides up from the bottom of the screen. Chips under the search box show what's set: tapping one opens or closes the panel, and × removes that filter.
 
 - Set Championships run in a window of a few weeks near the end of each set, on Fridays, Saturdays and Sundays. So dates are filtered by **weekend** (Friday to Sunday) rather than by date range. Players can pick any number of weekends.
 - The weekends come from the event data, not a list in the code, so each new set's season appears on its own. A weekend drops off once its last event has started. Events on other days of the week show only under "All dates".
@@ -74,7 +74,7 @@ The page address holds the current search, for example `?loc=Chicago%2C+IL&lat=4
 - Coordinates in links are rounded to two decimals (about 1 km), so a "Near me" search never shares a precise location. If "Near me" couldn't name the town, the link leaves the label out and shows "Shared location".
 - The Saved view isn't included: saved events are stored on each device only.
 - Weekends in links are named by their Friday's date (`wk`), and skipped days as `fri`, `sat` or `sun` (`skip`). `type` is `set` or `lq`, and is left out when showing both. Weekends that have passed are dropped when the page loads.
-- Values from a link are checked: invalid ones are ignored, and the radius is clamped to 10–500 miles. Before a starting point is chosen, with the default 50 miles and soonest first, the address stays clean.
+- Values from a link are checked: invalid ones are ignored, and the radius is clamped to 10–500 miles (15–800 km when the link has `unit=km`). A link's unit is used only if the visitor hasn't picked their own. Before a starting point is chosen, with the default 50 miles and soonest first, the address stays clean.
 
 ## First visit and the remembered search
 
@@ -96,4 +96,4 @@ The page address holds the current search, for example `?loc=Chicago%2C+IL&lat=4
 - While you type (3+ characters), the search box suggests towns, counties and states from Photon, limited to those place types so businesses and street addresses don't crowd the list. Lookups wait for a 250 ms pause in typing and cancel when superseded, to keep the load on Photon's free public service light. A complete ZIP suggests its town via Zippopotam.
 - "Near me" uses the browser's location (it asks permission first). The position is rounded to about 100 m and sent to Photon only to name the town. The button is hidden where browsers don't allow location (pages not served over HTTPS or localhost).
 - The interactive map uses Leaflet and OpenStreetMap tiles, with attribution on the map.
-- Radius filtering uses straight-line distance in miles, not route mileage or driving time.
+- Radius filtering uses straight-line distance, not route mileage or driving time.

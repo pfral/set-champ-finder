@@ -760,6 +760,9 @@ main {
 }
 
 .distance-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   color: var(--green);
   white-space: nowrap;
@@ -769,6 +772,39 @@ main {
   font-size: 14px;
   font-weight: 600;
   color: var(--ink);
+}
+
+/* Miles / kilometres switch beside the radius number. */
+.distance-value .unit-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 15px;
+  background: var(--card);
+  font-size: 13px;
+}
+
+.unit-button {
+  min-width: 36px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.unit-button.active {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.unit-button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
 /* The range slider. The number box shares this selector and is restyled below. */

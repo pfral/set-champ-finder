@@ -71,9 +71,9 @@
           <div class="sheet-handle" aria-hidden="true"></div>
           <div class="filters-head"><h2 id="filters-title" tabindex="-1">Filters</h2><button type="button" class="reset-filters" id="reset-filters">Reset filters</button></div>
           <div class="filter-group distance-control">
-            <div class="distance-head"><label for="distance-number">Travel radius</label><span class="distance-value"><input id="distance-number" type="number" min="10" max="500" step="1" value="50" aria-label="Travel radius in miles" /> <span>miles</span></span></div>
+            <div class="distance-head"><label for="distance-number">Travel radius</label><span class="distance-value"><input id="distance-number" type="number" min="10" max="500" step="1" value="50" aria-label="Travel radius in miles" /><span class="unit-switch" role="group" aria-label="Distance unit"><button type="button" class="unit-button active" data-unit="mi" aria-pressed="true">mi</button><button type="button" class="unit-button" data-unit="km" aria-pressed="false">km</button></span></span></div>
             <input id="distance-input" type="range" min="10" max="500" step="1" value="50" aria-label="Maximum travel distance in miles" />
-            <div class="range-labels"><span>10 mi</span><span>250 mi</span><span>500 mi</span></div>
+            <div class="range-labels" id="range-labels"><span>10 mi</span><span>250 mi</span><span>500 mi</span></div>
           </div>
           <fieldset class="filter-group">
             <legend>Weekends</legend>
@@ -114,7 +114,7 @@
             <div id="map-canvas" class="map-canvas" role="application" aria-label="Interactive map. Use the mouse or touch to pan and zoom."></div>
           </div>
         </div>
-        <div id="empty-state" class="empty-state" hidden><span>⌖</span><h3>No championships in this radius</h3><p>Try widening your travel distance or searching another location.</p><button id="expand-radius" type="button">Expand to 500 miles <span aria-hidden="true">→</span></button></div>
+        <div id="empty-state" class="empty-state" hidden><span>⌖</span><h3>No championships in this radius</h3><p>Try widening your travel distance or searching another location.</p><button id="expand-radius" type="button">Expand radius <span aria-hidden="true">→</span></button></div>
       </section>
       <footer id="about"><div class="footer-brand">set<span>champ</span> finder</div><p>An independent community project to make it easier to find your next Set Championship.</p><a href="https://tcg.ravensburgerplay.com/events" target="_blank" rel="noreferrer">Visit Ravensburger Play Hub ↗</a><small>Not affiliated with or endorsed by Ravensburger. Always verify event details with the organizer.</small></footer>
     </main>

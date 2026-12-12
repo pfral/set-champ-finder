@@ -19,13 +19,14 @@ Planned improvements to Set Champ Finder, most important first within each secti
 - [ ] **Keep saved events visible outside the radius.** The Saved view currently hides saved events beyond the current travel radius.
 - [ ] **Group the list by date.** Headings like "This Saturday, Dec 13" to make the list easier to scan.
 - [ ] **Group map pins when zoomed out** (marker clustering), for wide searches around big cities.
-- [ ] **Better support outside the US.** A miles/km toggle; ZIP lookup is US-only.
+- [ ] **Better support outside the US.** ZIP lookup is US-only: check that Canadian and UK postcodes (like "M5V 2T6", "SW1A 1AA") find the right place.
 - [ ] **Searchable roster for each event.** See who's registered, and search by player name. First check whether Play Hub makes registration lists available, and whether showing players' names on another site is appropriate.
 - [ ] **Mark new events** added since the player's last visit.
 - [ ] **Driving time instead of straight-line distance.** Needs a routing service; only if players ask for it.
 
 ## Done
 
+- [x] **Miles or kilometres** — Dec 12, 2026. A mi / km switch beside the travel radius in Filters. The default follows the browser's region (miles in the US and UK, km elsewhere), the choice is remembered on the device, and share links carry it (`&unit=km`) unless the visitor has picked their own. In km the radius runs 15–800 in steps of 5, and the chip, results line, card distances, map popups and share text all follow the unit.
 - [x] **Clearer event cards** — Dec 12, 2026. The date tile shows the weekday (SAT 9 JAN). The spots count ("12 / 40 spots") is a coloured badge: green, orange when a quarter or fewer spots are left (or 3 or fewer), red when full. A small "Play Hub ↗" tag replaces the bare arrow, and it and the heart have larger tap areas. Larger card text and a shorter intro on phones, a darker keyboard focus outline, and a shorter freshness note. Find events now closes the filter panel.
 - [x] **Reliable refresh and a stale-data warning** — Dec 11, 2026. GitHub's own 30-minute schedule ran once in a day, so listings went 7 hours stale and new events (like an LQ in Nashua, NH) were missing. An external timer at cron-job.org now starts the refresh every 30 minutes, with GitHub's schedule kept as a backup. The note above the results shows how old the listings are and turns orange past 2 hours.
 - [x] **Set Champs picked by every template in Play Hub's filter** — Dec 11, 2026. The fetch already picked events by template, not name; it now uses every template ID behind Play Hub's "Drivable Set Championships" filter instead of only the first, with the two known IDs as a fallback. A scan of all upcoming events found no official Set Champs on other templates.
